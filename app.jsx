@@ -10,12 +10,18 @@ const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
   "simHour": 12.5
 }/*EDITMODE-END*/;
 
-const { IOSDevice } = window;
 const { Icon, TopBar, TabBar, Sheet, Avatar } = window;
 const {
   TweaksPanel, useTweaks,
   TweakSection, TweakRadio, TweakSelect, TweakToggle, TweakSlider, TweakButton,
 } = window;
+
+// Keep layer identity stable across parent re-renders. Note editing updates
+// HorarioApp on each keystroke, so defining this inside HorarioApp remounts it
+// and replays the slide animation while the user types.
+function SlideLayer({ children, exit }) {
+  return <div className={exit ? "layer layer-exit" : "layer"}>{children}</div>;
+}
 
 function HorarioApp() {
   const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
@@ -35,20 +41,7 @@ function HorarioApp() {
     root.setAttribute("data-display", t.display);
   }, [t.theme, t.palette, t.display]);
 
-  // Fit-to-viewport scaling
-  const PHONE_W = 402, PHONE_H = 868;
-  const [scale, setScale] = React.useState(1);
-  React.useEffect(() => {
-    const fit = () => {
-      const margin = 32;
-      const sW = (window.innerWidth  - margin) / PHONE_W;
-      const sH = (window.innerHeight - margin) / PHONE_H;
-      setScale(Math.min(1, sW, sH));
-    };
-    fit();
-    window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
-  }, []);
+
 
   // Routing
   const [tab,   setTab]   = React.useState("home");
@@ -69,12 +62,6 @@ function HorarioApp() {
     }, 360);
   };
   const reset = (toTab) => { setTab(toTab); setStack([]); setExiting(null); };
-
-  // SlideLayer — entry and exit are driven by CSS keyframes (layerIn / layerOut).
-  // No RAF or local state needed: the animation runs on mount in both cases.
-  function SlideLayer({ children, exit }) {
-    return <div className={exit ? "layer layer-exit" : "layer"}>{children}</div>;
-  }
 
   // Sheets / overlays
   const [shareOpen, setShareOpen] = React.useState(false);
@@ -188,14 +175,9 @@ function HorarioApp() {
   // Logged-out view: show Login filling the device
   if (!t.loggedIn) {
     return (
-      <div className="stage">
-        <div className="stage-glow" />
-        <div style={{ transform: `scale(${scale})`, transformOrigin: "center center" }}>
-          <IOSDevice width={PHONE_W} height={PHONE_H} dark={dark}>
-            <div className="canvas">
-              <Screens.Login brand={t.brand} onSuccess={() => setTweak("loggedIn", true)} />
-            </div>
-          </IOSDevice>
+      <div className="app-root">
+        <div className="canvas">
+          <Screens.Login brand={t.brand} onSuccess={() => setTweak("loggedIn", true)} />
         </div>
         {renderTweaks()}
       </div>
@@ -294,8 +276,7 @@ function HorarioApp() {
   }
 
   return (
-    <div className="stage" data-screen-label={top ? top.screen : tab}>
-      <div className="stage-glow" />
+    <div className="app-root" data-screen-label={top ? top.screen : tab}>
 
       {/* Splash on initial load */}
       {showSplash && (
@@ -309,38 +290,34 @@ function HorarioApp() {
         </div>
       )}
 
-      <div style={{ transform: `scale(${scale})`, transformOrigin: "center center" }}>
-        <IOSDevice width={PHONE_W} height={PHONE_H} dark={dark}>
-          <div className="canvas">
+      <div className="canvas">
 
-            {/* Root tab body */}
-            {rootBody}
+        {/* Root tab body */}
+        {rootBody}
 
-            {/* Stacked screens — each one is a slide-in layer */}
-            {stack.map((entry, idx) => (
-              <SlideLayer key={entry.key}>
-                {renderEntry(entry)}
-              </SlideLayer>
-            ))}
+        {/* Stacked screens — each one is a slide-in layer */}
+        {stack.map((entry, idx) => (
+          <SlideLayer key={entry.key}>
+            {renderEntry(entry)}
+          </SlideLayer>
+        ))}
 
-            {/* Exiting screen (slide-out) */}
-            {exiting && (
-              <SlideLayer key={`${exiting.key}-exit`} exit>
-                {renderEntry(exiting)}
-              </SlideLayer>
-            )}
+        {/* Exiting screen (slide-out) */}
+        {exiting && (
+          <SlideLayer key={`${exiting.key}-exit`} exit>
+            {renderEntry(exiting)}
+          </SlideLayer>
+        )}
 
-            {/* Bottom tab bar only on root screens */}
-            {!top && !exiting && (
-              <TabBar active={tab} onChange={(id) => reset(id)} />
-            )}
+        {/* Bottom tab bar only on root screens */}
+        {!top && !exiting && (
+          <TabBar active={tab} onChange={(id) => reset(id)} />
+        )}
 
-            {/* Share sheet */}
-            <Sheet open={shareOpen} onClose={() => setShareOpen(false)}>
-              <Screens.ShareSheetContent onClose={() => setShareOpen(false)} />
-            </Sheet>
-          </div>
-        </IOSDevice>
+        {/* Share sheet */}
+        <Sheet open={shareOpen} onClose={() => setShareOpen(false)}>
+          <Screens.ShareSheetContent onClose={() => setShareOpen(false)} />
+        </Sheet>
       </div>
 
       {renderTweaks()}
