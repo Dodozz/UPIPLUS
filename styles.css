@@ -138,7 +138,7 @@
 
 /* ────── Reset & base ────── */
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body, #root { width: 100%; height: 100%; }
+html, body, #app { width: 100%; height: 100%; overflow: hidden; }
 
 body {
   font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
@@ -155,30 +155,14 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 input, textarea, select { font: inherit; color: inherit; }
 a { color: inherit; text-decoration: none; }
 
-/* ────── Stage (full viewport, centers the phone) ────── */
-.stage {
+/* ────── App root (fullscreen) ────── */
+.app-root {
   position: fixed; inset: 0;
-  display: flex; align-items: center; justify-content: center;
-  background:
-    radial-gradient(60% 50% at 50% 0%, rgba(91,158,255,.10), transparent 70%),
-    radial-gradient(80% 60% at 100% 100%, rgba(168,200,250,.08), transparent 70%),
-    var(--bg);
+  display: flex; flex-direction: column;
   overflow: hidden;
-}
-[data-theme="onyx"] .stage {
-  background:
-    radial-gradient(60% 50% at 50% 0%, rgba(91,158,255,.06), transparent 70%),
-    radial-gradient(80% 60% at 100% 100%, rgba(120,90,220,.05), transparent 70%),
-    #03050a;
-}
-
-
-/* Subtle aurora bands on the dark stage backgrounds */
-.stage-glow {
-  position: absolute; inset: -20%; pointer-events: none;
-  background: var(--mesh);
-  filter: blur(40px);
-  opacity: .8;
+  background: var(--bg);
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* ────── Phone canvas ────── */
@@ -189,6 +173,7 @@ a { color: inherit; text-decoration: none; }
   width: 100%; height: 100%;
   position: relative;
   color: var(--text);
+  overflow: hidden;
 }
 
 /* ────── Typography utilities ────── */
@@ -295,7 +280,7 @@ a { color: inherit; text-decoration: none; }
 /* ────── Bottom tab bar (Apple-style liquid glass) ────── */
 .tabbar {
   position: absolute; left: 0; right: 0; bottom: 0;
-  padding: 8px 14px calc(8px + env(safe-area-inset-bottom, 26px));
+  padding: 8px 14px calc(8px + env(safe-area-inset-bottom, 12px));
   z-index: 20;
 }
 .tabbar-inner {
@@ -340,11 +325,12 @@ a { color: inherit; text-decoration: none; }
 .screen {
   position: absolute; inset: 0;
   display: flex; flex-direction: column;
-  padding-top: 54px;       /* status bar */
+  padding-top: calc(12px + env(safe-area-inset-top, 12px));
 }
 .screen-body {
   flex: 1; overflow-y: auto; overflow-x: hidden;
-  padding-bottom: 110px;   /* clear tab bar */
+  padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+  -webkit-overflow-scrolling: touch;
 }
 
 /* ────── Big numeric stat ────── */
@@ -440,6 +426,7 @@ a { color: inherit; text-decoration: none; }
   gap: 18px;
   animation: splashOut .55s cubic-bezier(.45, 0, .55, 1) forwards;
   animation-delay: 1.6s;
+  pointer-events: none;
 }
 .splash-mark {
   animation: splashMarkIn .9s cubic-bezier(.16, 1, .3, 1) both;
