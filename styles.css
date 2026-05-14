@@ -1,0 +1,541 @@
+/* horario — Apple × Igloo aesthetic
+   Three themes: Glacier (light), Onyx (dark), Aurora (teal-tinted dark)
+   Tokens drive everything. Components only reference var(--*). */
+
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&display=swap');
+
+:root {
+  /* Glacier (light) — Apple white + Igloo cold gray */
+  --bg:            #eef1f6;
+  --bg-elev:       #f7f9fc;
+  --surface:       rgba(255, 255, 255, 0.72);
+  --surface-solid: #ffffff;
+  --surface-2:     rgba(255, 255, 255, 0.55);
+  --hairline:      rgba(15, 20, 30, 0.08);
+  --hairline-2:    rgba(15, 20, 30, 0.05);
+
+  --text:          #0b1018;
+  --text-2:        #4a5364;
+  --text-3:        #8a93a3;
+  --text-inverse:  #ffffff;
+
+  --accent:        #1f6feb;
+  --accent-2:      #5b9eff;
+  --accent-tint:   rgba(31, 111, 235, 0.10);
+  --accent-glow:   rgba(31, 111, 235, 0.18);
+
+  --warn:          #d97706;
+  --danger:        #d63939;
+  --success:       #16a34a;
+  --mute:          #b6bac5;  /* Igloo signature */
+
+  --blur:          22px;
+  --radius-sm:     10px;
+  --radius:        16px;
+  --radius-lg:     22px;
+  --radius-xl:     28px;
+
+  --shadow-sm:     0 1px 2px rgba(15,20,30,.05), 0 1px 0 rgba(255,255,255,.6) inset;
+  --shadow:        0 4px 14px rgba(15,20,30,.06), 0 1px 0 rgba(255,255,255,.7) inset, 0 0 0 .5px rgba(15,20,30,.04);
+  --shadow-lg:     0 18px 40px rgba(15,20,30,.10), 0 2px 0 rgba(255,255,255,.8) inset, 0 0 0 .5px rgba(15,20,30,.04);
+
+  /* Decorative gradient (mesh) — subtle iceberg light */
+  --mesh:
+    radial-gradient(120% 80% at 10% 0%, rgba(91,158,255,.22), transparent 60%),
+    radial-gradient(120% 80% at 100% 20%, rgba(168,200,250,.18), transparent 60%),
+    radial-gradient(80% 60% at 50% 100%, rgba(220,230,245,.6), transparent 70%);
+}
+
+[data-theme="onyx"] {
+  --bg:            #07090d;
+  --bg-elev:       #0d1118;
+  --surface:       rgba(36, 42, 54, 0.85);
+  --surface-solid: #1a1f29;
+  --surface-2:     rgba(255, 255, 255, 0.05);
+  --hairline:      rgba(255, 255, 255, 0.09);
+  --hairline-2:    rgba(255, 255, 255, 0.05);
+
+  --text:          #f0f3f8;
+  --text-2:        #b0b8c6;
+  --text-3:        #6a7383;
+  --text-inverse:  #07090d;
+
+  --accent:        #5b9eff;
+  --accent-2:      #82b6ff;
+  --accent-tint:   rgba(91, 158, 255, 0.14);
+  --accent-glow:   rgba(91, 158, 255, 0.32);
+
+  --warn:          #f5b454;
+  --danger:        #ff6b6b;
+  --success:       #4ade80;
+  --mute:          #3a4150;
+
+  --shadow-sm:     0 1px 2px rgba(0,0,0,.5);
+  --shadow:        0 6px 20px rgba(0,0,0,.55), 0 0 0 .5px rgba(255,255,255,.07);
+  --shadow-lg:     0 24px 60px rgba(0,0,0,.6), 0 0 0 .5px rgba(255,255,255,.08);
+
+  --mesh:
+    radial-gradient(120% 80% at 10% 0%, rgba(91,158,255,.14), transparent 60%),
+    radial-gradient(120% 80% at 100% 20%, rgba(120,90,220,.10), transparent 60%),
+    radial-gradient(80% 60% at 50% 100%, rgba(20,30,50,.5), transparent 70%);
+}
+
+/* Palette overrides — applied on top of any theme */
+[data-palette="ipn"] {
+  --accent:      #9a1b3f;   /* Guinda IPN — refined */
+  --accent-2:    #c63764;
+  --accent-tint: rgba(154, 27, 63, 0.10);
+  --accent-glow: rgba(154, 27, 63, 0.22);
+}
+[data-theme="onyx"][data-palette="ipn"] {
+  --accent:      #d44368;
+  --accent-2:    #e87193;
+  --accent-tint: rgba(212, 67, 104, 0.12);
+  --accent-glow: rgba(212, 67, 104, 0.30);
+}
+[data-palette="forest"] {
+  --accent:      #0f7a4f;
+  --accent-2:    #14a168;
+  --accent-tint: rgba(15, 122, 79, 0.10);
+  --accent-glow: rgba(15, 122, 79, 0.20);
+}
+[data-theme="onyx"][data-palette="forest"] {
+  --accent:      #34d39a;
+  --accent-2:    #6ee7b7;
+  --accent-tint: rgba(52, 211, 154, 0.12);
+  --accent-glow: rgba(52, 211, 154, 0.30);
+}
+[data-palette="violet"] {
+  --accent:      #5b21b6;
+  --accent-2:    #8b5cf6;
+  --accent-tint: rgba(91, 33, 182, 0.10);
+  --accent-glow: rgba(91, 33, 182, 0.22);
+}
+[data-theme="onyx"][data-palette="violet"] {
+  --accent:      #a78bfa;
+  --accent-2:    #c4b5fd;
+  --accent-tint: rgba(167, 139, 250, 0.12);
+  --accent-glow: rgba(167, 139, 250, 0.30);
+}
+
+/* Display font overrides (controls .display, .display-italic, .stat-num) */
+[data-display="sans"] .display,
+[data-display="sans"] .display-italic,
+[data-display="sans"] .stat-num {
+  font-family: 'Geist', system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  font-style: normal;
+}
+[data-display="mono"] .display,
+[data-display="mono"] .display-italic,
+[data-display="mono"] .stat-num {
+  font-family: 'Geist Mono', 'SF Mono', ui-monospace, monospace;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  font-style: normal;
+}
+
+/* ────── Reset & base ────── */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #root { width: 100%; height: 100%; }
+
+body {
+  font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.01em;
+}
+
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+input, textarea, select { font: inherit; color: inherit; }
+a { color: inherit; text-decoration: none; }
+
+/* ────── Stage (full viewport, centers the phone) ────── */
+.stage {
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background:
+    radial-gradient(60% 50% at 50% 0%, rgba(91,158,255,.10), transparent 70%),
+    radial-gradient(80% 60% at 100% 100%, rgba(168,200,250,.08), transparent 70%),
+    var(--bg);
+  overflow: hidden;
+}
+[data-theme="onyx"] .stage {
+  background:
+    radial-gradient(60% 50% at 50% 0%, rgba(91,158,255,.06), transparent 70%),
+    radial-gradient(80% 60% at 100% 100%, rgba(120,90,220,.05), transparent 70%),
+    #03050a;
+}
+
+
+/* Subtle aurora bands on the dark stage backgrounds */
+.stage-glow {
+  position: absolute; inset: -20%; pointer-events: none;
+  background: var(--mesh);
+  filter: blur(40px);
+  opacity: .8;
+}
+
+/* ────── Phone canvas ────── */
+.canvas {
+  background: var(--bg);
+  background-image: var(--mesh);
+  background-attachment: local;
+  width: 100%; height: 100%;
+  position: relative;
+  color: var(--text);
+}
+
+/* ────── Typography utilities ────── */
+.display {
+  font-family: 'Instrument Serif', 'New York', Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+}
+.display-italic {
+  font-family: 'Instrument Serif', 'New York', Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+}
+.mono {
+  font-family: 'Geist Mono', 'SF Mono', ui-monospace, monospace;
+  font-feature-settings: 'tnum' 1;
+  letter-spacing: -0.02em;
+}
+.tnum { font-feature-settings: 'tnum' 1, 'cv11' 1; }
+
+.eyebrow {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--text-3);
+}
+.dim   { color: var(--text-2); }
+.dimmer{ color: var(--text-3); }
+
+/* ────── Cards / glass ────── */
+.glass {
+  background: var(--surface);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(170%);
+  backdrop-filter: blur(var(--blur)) saturate(170%);
+  border: .5px solid var(--hairline);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.card {
+  background: var(--surface-solid);
+  border: .5px solid var(--hairline);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.card-flat {
+  background: transparent;
+  border: .5px solid var(--hairline);
+  border-radius: var(--radius);
+}
+.tile {
+  background: var(--surface-2);
+  border-radius: var(--radius);
+}
+.hairline-t { border-top: .5px solid var(--hairline); }
+.hairline-b { border-bottom: .5px solid var(--hairline); }
+
+/* ────── Buttons ────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 36px; padding: 0 14px; border-radius: 10px;
+  font-weight: 600; font-size: 14px;
+  background: var(--surface-solid);
+  border: .5px solid var(--hairline);
+  color: var(--text);
+  transition: transform .12s ease, background .15s ease;
+}
+.btn:active { transform: scale(.97); }
+.btn-primary {
+  background: var(--accent); color: var(--text-inverse);
+  border-color: transparent;
+  box-shadow: 0 6px 14px var(--accent-glow), 0 1px 0 rgba(255,255,255,.2) inset;
+}
+.btn-ghost { background: transparent; border-color: transparent; color: var(--text-2); }
+.btn-pill { border-radius: 999px; height: 32px; padding: 0 12px; font-size: 13px; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 26px; padding: 0 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 600;
+  background: var(--surface-2); color: var(--text-2);
+  border: .5px solid var(--hairline-2);
+}
+.chip-accent { background: var(--accent-tint); color: var(--accent); border-color: transparent; }
+
+/* ────── Scrollbars hidden inside phone ────── */
+.hs::-webkit-scrollbar { display: none; }
+.hs { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* ────── Live dot (for "in class now") ────── */
+.live-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.18);
+  animation: livepulse 2s ease-in-out infinite;
+}
+@keyframes livepulse {
+  0%,100% { box-shadow: 0 0 0 4px rgba(74,222,128,0.18); }
+  50%     { box-shadow: 0 0 0 9px rgba(74,222,128,0.05); }
+}
+
+/* ────── Subject color stripe ────── */
+.stripe { width: 3px; border-radius: 999px; align-self: stretch; }
+
+/* ────── Bottom tab bar (Apple-style liquid glass) ────── */
+.tabbar {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 8px 14px calc(8px + env(safe-area-inset-bottom, 26px));
+  z-index: 20;
+}
+.tabbar-inner {
+  background: var(--surface);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border: .5px solid var(--hairline);
+  border-radius: 26px;
+  box-shadow: var(--shadow-lg);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 6px;
+}
+.tab {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 6px;
+  border-radius: 18px;
+  color: var(--text-3);
+  transition: color .15s ease, background .15s ease, transform .15s ease;
+}
+.tab:active { transform: scale(.94); }
+.tab-active { color: var(--text); }
+.tab-label { font-size: 10.5px; font-weight: 600; letter-spacing: 0; }
+
+/* ────── Header nav ────── */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 18px 4px;
+}
+.iconbtn {
+  width: 38px; height: 38px; border-radius: 12px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--surface);
+  border: .5px solid var(--hairline);
+  color: var(--text);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  backdrop-filter: blur(16px) saturate(170%);
+}
+.iconbtn-flat { background: transparent; border: 0; color: var(--text-2); }
+
+/* ────── Screen scrollable area ────── */
+.screen {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  padding-top: 54px;       /* status bar */
+}
+.screen-body {
+  flex: 1; overflow-y: auto; overflow-x: hidden;
+  padding-bottom: 110px;   /* clear tab bar */
+}
+
+/* ────── Big numeric stat ────── */
+.stat-num {
+  font-family: 'Instrument Serif', 'New York', Georgia, serif;
+  font-size: 68px; line-height: 0.9; letter-spacing: -0.04em;
+}
+
+/* ────── Markers & ticks ────── */
+.tick { width: 4px; height: 4px; border-radius: 50%; background: var(--text-3); display: inline-block; }
+
+/* ────── Generic transition ────── */
+.fade-in { animation: fadeIn .25s ease both; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ────── Sheet (modal that slides up) ────── */
+.sheet-backdrop {
+  position: absolute; inset: 0; z-index: 80;
+  background: rgba(7,9,13,.4);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  animation: fadeIn .2s ease;
+}
+.sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 81;
+  background: var(--bg-elev);
+  border-top-left-radius: 32px;
+  border-top-right-radius: 32px;
+  border-top: .5px solid var(--hairline);
+  box-shadow: var(--shadow-lg);
+  animation: sheetUp .35s cubic-bezier(.16,1,.3,1) both;
+  max-height: 88%;
+  overflow-y: auto;
+}
+@keyframes sheetUp {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+.sheet-handle {
+  width: 36px; height: 5px; border-radius: 999px;
+  background: var(--mute); opacity: .5;
+  margin: 10px auto 6px;
+}
+
+/* ────── Map ────── */
+.campus-pin {
+  position: absolute; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.campus-pin-dot {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--surface-solid), 0 0 0 4px var(--accent-glow);
+}
+
+/* ────── Slide transitions for screen stack ────── */
+/* Soft Apple-style push: subtle slide + opacity. The previous layer dims slightly. */
+.layer {
+  position: absolute; inset: 0; z-index: 5;
+  background: var(--bg);
+  background-image: var(--mesh);
+  overflow: hidden;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  animation: layerIn .32s cubic-bezier(.22, .61, .36, 1) both;
+}
+.layer-exit {
+  z-index: 9;
+  pointer-events: none;
+  animation: layerOut .32s cubic-bezier(.22, .61, .36, 1) both;
+}
+@keyframes layerIn {
+  from { transform: translateX(18px); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+@keyframes layerOut {
+  from { transform: translateX(0);    opacity: 1; }
+  to   { transform: translateX(24px); opacity: 0; }
+}
+/* Dim the underneath layer when a layer is on top */
+.canvas:has(.layer) > .screen { filter: brightness(.94); transition: filter .25s ease; }
+
+@keyframes satellite {
+  to { transform: rotate(360deg); }
+}
+
+/* ────── Splash / boot animation ────── */
+.splash {
+  position: fixed; inset: 0; z-index: 200;
+  background: var(--bg);
+  background-image: var(--mesh);
+  display: flex; align-items: center; justify-content: center; flex-direction: column;
+  gap: 18px;
+  animation: splashOut .55s cubic-bezier(.45, 0, .55, 1) forwards;
+  animation-delay: 1.6s;
+}
+.splash-mark {
+  animation: splashMarkIn .9s cubic-bezier(.16, 1, .3, 1) both;
+}
+.splash-word {
+  opacity: 0;
+  animation: splashWordIn .65s cubic-bezier(.16, 1, .3, 1) .35s forwards;
+}
+@keyframes splashMarkIn {
+  0%   { transform: scale(0.6); opacity: 0; }
+  60%  { transform: scale(1.05); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes splashWordIn {
+  from { transform: translateY(8px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+@keyframes splashOut {
+  to { opacity: 0; transform: scale(1.04); pointer-events: none; }
+}
+
+/* ────── Stagger fade-up (children animate in sequence) ────── */
+.stagger > * {
+  opacity: 0;
+  animation: staggerIn .5s cubic-bezier(.22, .61, .36, 1) forwards;
+}
+.stagger > *:nth-child(1) { animation-delay: .04s; }
+.stagger > *:nth-child(2) { animation-delay: .10s; }
+.stagger > *:nth-child(3) { animation-delay: .16s; }
+.stagger > *:nth-child(4) { animation-delay: .22s; }
+.stagger > *:nth-child(5) { animation-delay: .28s; }
+.stagger > *:nth-child(6) { animation-delay: .34s; }
+.stagger > *:nth-child(7) { animation-delay: .40s; }
+.stagger > *:nth-child(8) { animation-delay: .46s; }
+.stagger > *:nth-child(9) { animation-delay: .52s; }
+@keyframes staggerIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ────── Tab bar — animated active pill ────── */
+.tab {
+  position: relative;
+}
+.tab .tab-bg {
+  position: absolute; inset: 0;
+  border-radius: 18px;
+  background: var(--surface-2);
+  transform: scale(.8);
+  opacity: 0;
+  transition: transform .25s cubic-bezier(.16, 1, .3, 1),
+              opacity   .2s ease;
+  z-index: -1;
+}
+.tab-active .tab-bg {
+  transform: scale(1);
+  opacity: 1;
+}
+
+/* ────── Brand wordmark ────── */
+.wordmark {
+  font-family: 'Instrument Serif', 'New York', Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+[data-display="sans"] .wordmark {
+  font-family: 'Geist', system-ui, sans-serif;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+[data-display="mono"] .wordmark {
+  font-family: 'Geist Mono', monospace;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+
+/* ────── Schedule grid (week) ────── */
+.weekrow {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.daycell {
+  border-radius: 14px;
+  padding: 10px 6px 12px;
+  text-align: center;
+  background: var(--surface-2);
+  border: .5px solid transparent;
+}
+.daycell-active {
+  background: var(--surface-solid);
+  border-color: var(--hairline);
+  box-shadow: var(--shadow-sm);
+}
+.daycell-today { border-color: var(--accent); }

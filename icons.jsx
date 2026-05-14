@@ -1,0 +1,71 @@
+// Minimal icon set as inline SVG components — Lucide-style, all in one place.
+// Each icon takes { size = 20, stroke = 1.75, ...rest }.
+
+const Svg = ({ size = 20, stroke = 1.75, children, ...rest }) => (
+  <svg
+    width={size} height={size} viewBox="0 0 24 24"
+    fill="none" stroke="currentColor" strokeWidth={stroke}
+    strokeLinecap="round" strokeLinejoin="round"
+    {...rest}
+  >{children}</svg>
+);
+
+const Icon = {
+  // tabs
+  home:      (p) => <Svg {...p}><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10.5V20h14v-9.5"/></Svg>,
+  book:      (p) => <Svg {...p}><path d="M4 4.5A2 2 0 0 1 6 3h12.5v15.5H6.5A2.5 2.5 0 0 0 4 21"/><path d="M4 4.5V21"/></Svg>,
+  pen:       (p) => <Svg {...p}><path d="M12 19l8-8-3-3-8 8v3z"/><path d="M14 6l3 3"/><path d="M4 20h6"/></Svg>,
+  grid:      (p) => <Svg {...p}><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></Svg>,
+  // common
+  search:    (p) => <Svg {...p}><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></Svg>,
+  user:      (p) => <Svg {...p}><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></Svg>,
+  users:     (p) => <Svg {...p}><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20.5v-.5A4.5 4.5 0 0 1 7 15.5h4A4.5 4.5 0 0 1 15.5 20v.5"/><circle cx="17" cy="7" r="2.5"/><path d="M21.5 15.5A3 3 0 0 0 18.5 13H17"/></Svg>,
+  bell:      (p) => <Svg {...p}><path d="M6 9a6 6 0 1 1 12 0c0 3 1.5 5 1.5 6h-15C5 14 6 12 6 9z"/><path d="M10 18a2 2 0 1 0 4 0"/></Svg>,
+  settings:  (p) => <Svg {...p}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .35 1.85l.05.06a2 2 0 0 1-2.83 2.83l-.06-.05a1.7 1.7 0 0 0-1.85-.35 1.7 1.7 0 0 0-1 1.55V21a2 2 0 0 1-4 0v-.05a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.85.35l-.06.05A2 2 0 0 1 4.3 16.9l.05-.06a1.7 1.7 0 0 0 .35-1.85 1.7 1.7 0 0 0-1.55-1H3a2 2 0 0 1 0-4h.05a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.35-1.85l-.05-.06a2 2 0 0 1 2.83-2.83l.06.05a1.7 1.7 0 0 0 1.85.35h0a1.7 1.7 0 0 0 1-1.55V3a2 2 0 0 1 4 0v.05a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.85-.35l.06-.05a2 2 0 0 1 2.83 2.83l-.05.06a1.7 1.7 0 0 0-.35 1.85V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 0 1 0 4h-.05a1.7 1.7 0 0 0-1.55 1z"/></Svg>,
+  chevR:     (p) => <Svg {...p}><path d="m9 6 6 6-6 6"/></Svg>,
+  chevL:     (p) => <Svg {...p}><path d="m15 6-6 6 6 6"/></Svg>,
+  chevD:     (p) => <Svg {...p}><path d="m6 9 6 6 6-6"/></Svg>,
+  chevU:     (p) => <Svg {...p}><path d="m6 15 6-6 6 6"/></Svg>,
+  plus:      (p) => <Svg {...p}><path d="M12 5v14M5 12h14"/></Svg>,
+  x:         (p) => <Svg {...p}><path d="M6 6l12 12M18 6L6 18"/></Svg>,
+  check:     (p) => <Svg {...p}><path d="M5 12l5 5 9-11"/></Svg>,
+  share:     (p) => <Svg {...p}><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><rect x="4" y="13" width="16" height="8" rx="2"/></Svg>,
+  link:      (p) => <Svg {...p}><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 1 0 5.66 5.66l1-1"/></Svg>,
+  copy:      (p) => <Svg {...p}><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></Svg>,
+  pin:       (p) => <Svg {...p}><path d="M12 22v-7"/><path d="M9 15h6l-2-5V3h-2v7l-2 5z"/></Svg>,
+  clock:     (p) => <Svg {...p}><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></Svg>,
+  mapPin:    (p) => <Svg {...p}><path d="M12 21s-7-6.3-7-12a7 7 0 0 1 14 0c0 5.7-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></Svg>,
+  map:       (p) => <Svg {...p}><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v16M15 6v16"/></Svg>,
+  calendar:  (p) => <Svg {...p}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></Svg>,
+  flame:     (p) => <Svg {...p}><path d="M12 22c-4 0-7-2.5-7-6.5 0-3 2-5 3-6 0 1.5 1 2.5 2 2.5C9 9 11 6 11 2c2.5 2 7 5 7 9.5 0 5-3 10.5-6 10.5z"/></Svg>,
+  zap:       (p) => <Svg {...p}><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></Svg>,
+  alert:     (p) => <Svg {...p}><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/></Svg>,
+  filter:    (p) => <Svg {...p}><path d="M4 5h16l-6 8v6l-4-2v-4z"/></Svg>,
+  sort:      (p) => <Svg {...p}><path d="M3 7h12M3 12h8M3 17h4"/><path d="m17 8 3-3 3 3M20 5v15"/></Svg>,
+  edit:      (p) => <Svg {...p}><path d="M14 4l6 6L8 22H2v-6z"/></Svg>,
+  trash:     (p) => <Svg {...p}><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14"/></Svg>,
+  more:      (p) => <Svg {...p}><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/></Svg>,
+  arrowR:    (p) => <Svg {...p}><path d="M5 12h14M13 5l7 7-7 7"/></Svg>,
+  arrowU:    (p) => <Svg {...p}><path d="M12 19V5M5 12l7-7 7 7"/></Svg>,
+  trend:     (p) => <Svg {...p}><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></Svg>,
+  brain:     (p) => <Svg {...p}><path d="M9 4a3 3 0 0 0-3 3v0a3 3 0 0 0-3 3v3a3 3 0 0 0 3 3v0a3 3 0 0 0 3 3"/><path d="M15 4a3 3 0 0 1 3 3v0a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3v0a3 3 0 0 1-3 3"/><path d="M9 4v16M15 4v16"/></Svg>,
+  sparkle:   (p) => <Svg {...p}><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.5 5.5l2 2M16.5 16.5l2 2M5.5 18.5l2-2M16.5 7.5l2-2"/></Svg>,
+  qr:        (p) => <Svg {...p}><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M17 17v3M20 20v.01"/></Svg>,
+  download:  (p) => <Svg {...p}><path d="M12 4v12M6 12l6 6 6-6"/><path d="M4 20h16"/></Svg>,
+  upload:    (p) => <Svg {...p}><path d="M12 20V4M6 10l6-6 6 6"/></Svg>,
+  bookmark:  (p) => <Svg {...p}><path d="M6 4h12v18l-6-4-6 4z"/></Svg>,
+  globe:     (p) => <Svg {...p}><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></Svg>,
+  layers:    (p) => <Svg {...p}><path d="m12 2 10 6-10 6L2 8z"/><path d="m2 16 10 6 10-6"/></Svg>,
+  bold:      (p) => <Svg {...p}><path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/></Svg>,
+  italic:    (p) => <Svg {...p}><path d="M14 5h-4M14 19h-4M15 5 9 19"/></Svg>,
+  list:      (p) => <Svg {...p}><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></Svg>,
+  hash:      (p) => <Svg {...p}><path d="M5 9h14M5 15h14M10 3l-2 18M16 3l-2 18"/></Svg>,
+  flag:      (p) => <Svg {...p}><path d="M4 21V4h12l-2 4 2 4H4"/></Svg>,
+  award:     (p) => <Svg {...p}><circle cx="12" cy="9" r="6"/><path d="m8 14-2 7 6-3 6 3-2-7"/></Svg>,
+  graph:     (p) => <Svg {...p}><path d="M3 21h18"/><rect x="5" y="13" width="3" height="8" rx=".5"/><rect x="11" y="9" width="3" height="12" rx=".5"/><rect x="17" y="5" width="3" height="16" rx=".5"/></Svg>,
+  toggle:    (p) => <Svg {...p}><rect x="2" y="6" width="20" height="12" rx="6"/><circle cx="16" cy="12" r="3"/></Svg>,
+  palette:   (p) => <Svg {...p}><path d="M12 22a10 10 0 0 1 0-20c5 0 9 4 9 8 0 3-2 4-4 4h-2a2 2 0 0 0-2 2 3 3 0 0 1-1 6z"/><circle cx="7" cy="11" r="1.2"/><circle cx="9" cy="6" r="1.2"/><circle cx="14" cy="5" r="1.2"/><circle cx="18" cy="9" r="1.2"/></Svg>,
+  briefcase: (p) => <Svg {...p}><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></Svg>,
+};
+
+window.Icon = Icon;
