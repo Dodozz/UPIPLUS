@@ -1,20 +1,101 @@
-// horario — top-level App: routing, theme/palette/font, sim-time, tweaks panel
+// horario — top-level App: routing, theme/font, sim-time, tweaks panel
 
 const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
   "theme": "glacier",
-  "palette": "ice",
   "display": "serif",
   "brand": "upiicsa+",
   "loggedIn": true,
   "simDay": "Lun",
-  "simHour": 12.5
+  "simHour": 12.5,
+  "autoSync": true
 }/*EDITMODE-END*/;
+
+const DAY_SHORTS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+function realtimeFromNow() {
+  const d = new Date();
+  const day = DAY_SHORTS[d.getDay()];
+  const hour = d.getHours() + d.getMinutes() / 60;
+  return { day, hour };
+}
 
 const { Icon, TopBar, TabBar, Sheet, Avatar } = window;
 const {
   TweaksPanel, useTweaks,
   TweakSection, TweakRadio, TweakSelect, TweakToggle, TweakSlider, TweakButton,
 } = window;
+
+const PROFILE_STORAGE_KEY = "horario_profile_v1";
+const SUBJECT_STATE_STORAGE_KEY = "horario_subject_state_v1";
+const ACCESSIBILITY_STORAGE_KEY = "horario_accessibility_v1";
+
+const ACCESSIBILITY_DEFAULTS = {
+  largeText: false,
+  reduceTransparency: false,
+  reduceMotion: false,
+};
+
+function readJSON(key, fallback) {
+  try {
+    const saved = localStorage.getItem(key);
+    return saved ? JSON.parse(saved) : fallback;
+  } catch (err) {
+    return fallback;
+  }
+}
+
+function Toast({ toast }) {
+  if (!toast) return null;
+  return (
+    <div className={`app-toast app-toast-${toast.type || "info"}`}>
+      <span>{toast.message}</span>
+    </div>
+  );
+}
+
+function QuickCreateSheet({ onClose, onNote, onTask, onShare, onCalc }) {
+  const { Icon } = window;
+  const items = [
+    { id: "note", icon: Icon.pen, hue: "var(--accent)", title: "Nueva nota", desc: "Apuntes con formato", onClick: onNote },
+    { id: "task", icon: Icon.flag, hue: "#f59e0b", title: "Nueva tarea", desc: "Pendiente con fecha", onClick: onTask },
+    { id: "calc", icon: Icon.zap, hue: "#a855f7", title: "Simulador", desc: "Calcula tu nota final", onClick: onCalc },
+    { id: "share", icon: Icon.share, hue: "#10b981", title: "Compartir horario", desc: "Link y QR", onClick: onShare },
+  ];
+  return (
+    <div style={{ padding: "0 20px 22px" }}>
+      <p style={{ fontSize: 12.5, color: "var(--text-3)", marginBottom: 14 }}>
+        Acciones rápidas. Toca una para empezar.
+      </p>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+        {items.map(it => {
+          const IconC = it.icon;
+          return (
+            <button
+              key={it.id}
+              className="card"
+              onClick={it.onClick}
+              style={{
+                padding: 14, textAlign: "left",
+                display: "flex", flexDirection: "column", gap: 8,
+                minHeight: 110, cursor: "pointer",
+              }}
+            >
+              <div style={{
+                width: 38, height: 38, borderRadius: 12,
+                background: it.hue, color: "#fff",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                boxShadow: `0 6px 14px ${it.hue}40`,
+              }}>
+                <IconC size={17} stroke={2} />
+              </div>
+              <h5 style={{ fontSize: 14, fontWeight: 700, letterSpacing: "-0.015em", color: "var(--text)" }}>{it.title}</h5>
+              <p style={{ fontSize: 11.5, color: "var(--text-3)", lineHeight: 1.4 }}>{it.desc}</p>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 // Keep layer identity stable across parent re-renders. Note editing updates
 // HorarioApp on each keystroke, so defining this inside HorarioApp remounts it
@@ -25,6 +106,34 @@ function SlideLayer({ children, exit }) {
 
 function HorarioApp() {
   const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const [profile, setProfile] = React.useState(() => ({
+    ...window.STUDENT,
+    ...readJSON(PROFILE_STORAGE_KEY, {}),
+  }));
+  const [subjectState, setSubjectState] = React.useState(() => {
+    // Deep merge per subject so newer seed fields (e.g. evaluations[]) survive
+    // when localStorage holds an older shape that lacks them.
+    const stored = readJSON(SUBJECT_STATE_STORAGE_KEY, {});
+    const merged = {};
+    Object.keys(window.SUBJECT_STATE).forEach(sid => {
+      merged[sid] = { ...window.SUBJECT_STATE[sid], ...(stored[sid] || {}) };
+    });
+    return merged;
+  });
+  const [accessibility, setAccessibility] = React.useState(() => ({
+    ...ACCESSIBILITY_DEFAULTS,
+    ...readJSON(ACCESSIBILITY_STORAGE_KEY, {}),
+  }));
+  const [toast, setToast] = React.useState(null);
+  const toastTimer = React.useRef(null);
+
+  const notify = React.useCallback((message, type = "info") => {
+    clearTimeout(toastTimer.current);
+    setToast({ message, type });
+    toastTimer.current = setTimeout(() => setToast(null), 2200);
+  }, []);
+
+  React.useEffect(() => () => clearTimeout(toastTimer.current), []);
 
   // Splash on first load (per page render)
   const [showSplash, setShowSplash] = React.useState(true);
@@ -33,15 +142,46 @@ function HorarioApp() {
     return () => clearTimeout(id);
   }, []);
 
-  // Apply theme / palette / display to root
+  // Apply theme / display to root
   React.useEffect(() => {
     const root = document.documentElement;
     root.setAttribute("data-theme",   t.theme);
-    root.setAttribute("data-palette", t.palette);
     root.setAttribute("data-display", t.display);
-  }, [t.theme, t.palette, t.display]);
+  }, [t.theme, t.display]);
 
+  React.useEffect(() => {
+    window.STUDENT = profile;
+    try {
+      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+    } catch (err) {}
+  }, [profile]);
 
+  React.useEffect(() => {
+    window.SUBJECT_STATE = subjectState;
+    try {
+      localStorage.setItem(SUBJECT_STATE_STORAGE_KEY, JSON.stringify(subjectState));
+    } catch (err) {}
+  }, [subjectState]);
+
+  React.useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute("data-large-text", accessibility.largeText ? "1" : "0");
+    root.setAttribute("data-reduce-transparency", accessibility.reduceTransparency ? "1" : "0");
+    root.setAttribute("data-reduce-motion", accessibility.reduceMotion ? "1" : "0");
+    try {
+      localStorage.setItem(ACCESSIBILITY_STORAGE_KEY, JSON.stringify(accessibility));
+    } catch (err) {}
+  }, [accessibility]);
+
+  const updateSubjectState = React.useCallback((sid, patch) => {
+    setSubjectState(prev => ({
+      ...prev,
+      [sid]: {
+        ...prev[sid],
+        ...patch,
+      },
+    }));
+  }, []);
 
   // Routing
   const [tab,   setTab]   = React.useState("home");
@@ -65,6 +205,9 @@ function HorarioApp() {
 
   // Sheets / overlays
   const [shareOpen, setShareOpen] = React.useState(false);
+  const [quickOpen, setQuickOpen] = React.useState(false);
+  const [logoutOpen, setLogoutOpen] = React.useState(false);
+  const [resetOpen, setResetOpen] = React.useState(false);
 
   // Notes state
   const [notes, setNotes] = React.useState(() => {
@@ -106,27 +249,67 @@ function HorarioApp() {
   const deleteNote = (id) =>
     setNotes(ns => ns.filter(n => n.id !== id));
 
-  // Sim time controls
-  const sim = { day: t.simDay, hour: t.simHour };
+  // Sim time controls — auto-sync to real clock when t.autoSync is on.
+  React.useEffect(() => {
+    if (!t.autoSync) return;
+    const apply = () => {
+      const { day, hour } = realtimeFromNow();
+      setTweak({ simDay: day, simHour: +hour.toFixed(2) });
+    };
+    apply();
+    const id = setInterval(apply, 60_000);
+    return () => clearInterval(id);
+  }, [t.autoSync, setTweak]);
+
+  const sim = { day: t.simDay, hour: t.simHour, autoSync: t.autoSync };
+  const setSim = (day, hour) => {
+    if (t.autoSync) setTweak("autoSync", false);
+    if (day  !== undefined) setTweak("simDay", day);
+    if (hour !== undefined) setTweak("simHour", hour);
+  };
 
   // Top-level navigation
+  const ROOT_TABS = ["home", "tasks", "subj", "social", "more"];
   const navigate = (target) => {
-    if (target === "home" || target === "subj" || target === "notes" || target === "more") {
+    if (ROOT_TABS.includes(target)) {
       reset(target);
       return;
     }
-    if (target === "calc")    push("calc");
-    if (target === "map")     push("comingSoon", { kind: "map" });
-    if (target === "social")  push("social");
-    if (target === "themes")  push("themes");
-    if (target === "share")   setShareOpen(true);
-    if (target === "tasks")   push("tareas");
-    if (target === "week")    push("semana");
-    if (target === "stats")   push("calc");
-    if (target === "logout")  setTweak("loggedIn", false);
+    if (target === "calc")          push("calc");
+    if (target === "calendar")      push("calendar");
+    if (target === "attendance")    push("attendance");
+    if (target === "grades")        push("grades");
+    if (target === "map")           push("map", { highlight: "CI" });
+    if (target === "notes")         push("notes");
+    if (target === "themes")        push("themes");
+    if (target === "share")         setShareOpen(true);
+    if (target === "week")          push("semana");
+    if (target === "stats")         push("calc");
+    if (target === "notifications") push("notifications");
+    if (target === "achievements")  push("achievements");
+    if (target === "reset")         setResetOpen(true);
+    if (target === "logout")        setLogoutOpen(true);
   };
 
-  const openSubject = (sid)  => push("subjDetail", { sid });
+  const doLogout = () => {
+    setLogoutOpen(false);
+    setTweak("loggedIn", false);
+    notify("Sesión cerrada", "info");
+  };
+
+  const doReset = () => {
+    try {
+      [
+        PROFILE_STORAGE_KEY, SUBJECT_STATE_STORAGE_KEY, ACCESSIBILITY_STORAGE_KEY,
+        "horario_notes_v1", "horario_tasks_v2", "horario_connections_v1", "horario_notif_dismiss_v1",
+      ].forEach(k => localStorage.removeItem(k));
+    } catch (err) {}
+    setResetOpen(false);
+    setTimeout(() => location.reload(), 400);
+    notify("Restaurando demo…", "info");
+  };
+
+  const openSubject = (sid, initialTab)  => push("subjDetail", { sid, initialTab });
   const openClass   = (c)    => push("subjDetail", { sid: c.sid });
   const openProfile = ()     => push("profile");
   const openNote    = (id)   => push("noteEdit", { id });
@@ -145,30 +328,64 @@ function HorarioApp() {
     if (screen === "subjDetail") {
       return <Screens.SubjectDetail
         sid={props.sid}
+        initialTab={props.initialTab}
         onBack={pop}
-        onOpenMap={(b) => push("comingSoon", { kind: "map" })}
+        onOpenMap={(b) => push("map", { highlight: b || "CI" })}
         onOpenCalc={() => push("calc", { defaultSid: props.sid })}
         onNewNote={() => openNewNote(props.sid)}
+        updateSubjectState={updateSubjectState}
+        notify={notify}
         notes={notes}
       />;
     }
-    if (screen === "calc")       return <Screens.Calc onBack={pop} defaultSid={props.defaultSid} />;
-    if (screen === "comingSoon") return <Screens.ComingSoon onBack={pop} title="Mapa" />;
-    if (screen === "social")     return <Screens.Social onBack={pop} sim={sim} />;
-    if (screen === "themes")     return <Screens.Themes onBack={pop} theme={t.theme} setTheme={(v) => setTweak("theme", v)} />;
-    if (screen === "profile")    return <Screens.Profile onBack={pop} />;
+    if (screen === "calc")       return <Screens.Calc onBack={pop} defaultSid={props.defaultSid} updateSubjectState={updateSubjectState} notify={notify} />;
+    if (screen === "calendar")   return <Screens.Calendar onBack={pop} onOpenSubject={openSubject} notify={notify} />;
+    if (screen === "attendance") return <Screens.Attendance onBack={pop} onOpenSubject={openSubject} notify={notify} />;
+    if (screen === "grades")     return <Screens.Grades onBack={pop} onOpenSubject={openSubject} onOpenCalc={(sid) => push("calc", { defaultSid: sid })} notify={notify} />;
+    if (screen === "map")        return <Screens.Map onBack={pop} highlight={props.highlight} onOpenClass={openClass} notify={notify} />;
+    if (screen === "comingSoon") return <Screens.ComingSoon onBack={pop} title={props.title || "Próximamente"} notify={notify} />;
+    if (screen === "social")     return <Screens.Social onBack={pop} sim={sim} notify={notify} />;
+    if (screen === "themes")     return <Screens.Themes
+      onBack={pop}
+      theme={t.theme}
+      setTheme={(v) => setTweak("theme", v)}
+      accessibility={accessibility}
+      setAccessibility={setAccessibility}
+      notify={notify}
+    />;
+    if (screen === "profile")    return <Screens.Profile
+      onBack={pop}
+      profile={profile}
+      onSaveProfile={(next) => {
+        setProfile(next);
+        notify("Perfil actualizado", "success");
+      }}
+      onOpenSettings={() => push("themes")}
+      onOpenAchievements={() => push("achievements")}
+      onOpenNotifications={() => push("notifications")}
+      onOpenNotes={() => push("notes")}
+      notify={notify}
+    />;
+    if (screen === "notifications") return <Screens.Notifications
+      onBack={pop}
+      notify={notify}
+      onOpenSubject={(sid, t) => push("subjDetail", { sid, initialTab: t })}
+      onOpenTasks={() => { reset("tasks"); }}
+    />;
+    if (screen === "achievements") return <Screens.Achievements onBack={pop} notify={notify} />;
+    if (screen === "notes")      return <Screens.Notes notes={notes} onOpenNote={openNote} onNew={() => openNewNote()} onBack={pop} />;
     if (screen === "noteEdit")   return <Screens.NoteEditor id={props.id} notes={notes} updateNote={updateNote} deleteNote={deleteNote} onBack={pop} />;
-    if (screen === "tareas")     return <Screens.Tareas onBack={pop} />;
     if (screen === "semana")     return <Screens.Semana onBack={pop} onOpenClass={openClass} sim={sim} />;
     return null;
   };
 
   // Root tab body
   const rootBody =
-    tab === "home"  ? <Screens.Home  sim={sim} onNav={navigate} onOpenClass={openClass} onProfile={openProfile} onShare={() => setShareOpen(true)} /> :
-    tab === "subj"  ? <Screens.Subjects onOpenSubject={openSubject} /> :
-    tab === "notes" ? <Screens.Notes notes={notes} onOpenNote={openNote} onNew={() => openNewNote()} /> :
-                      <Screens.More onGo={navigate} onProfile={openProfile} brand={t.brand} />;
+    tab === "home"   ? <Screens.Home   sim={sim} onNav={navigate} onOpenClass={openClass} onOpenSubject={openSubject} onProfile={openProfile} onShare={() => setShareOpen(true)} onQuickCreate={() => setQuickOpen(true)} onToggleAutoSync={() => { setTweak("autoSync", !t.autoSync); notify(t.autoSync ? "Modo simulación" : "Hora real activada", t.autoSync ? "info" : "success"); }} /> :
+    tab === "tasks"  ? <Screens.Tareas notify={notify} /> :
+    tab === "subj"   ? <Screens.Subjects onOpenSubject={openSubject} /> :
+    tab === "social" ? <Screens.Social sim={sim} notify={notify} /> :
+                       <Screens.More onGo={navigate} onProfile={openProfile} brand={t.brand} />;
 
   const dark = t.theme !== "glacier";
 
@@ -177,8 +394,16 @@ function HorarioApp() {
     return (
       <div className="app-root">
         <div className="canvas">
-          <Screens.Login brand={t.brand} onSuccess={() => setTweak("loggedIn", true)} />
+          <Screens.Login
+            brand={t.brand}
+            notify={notify}
+            onSuccess={() => {
+              setTweak("loggedIn", true);
+              notify("Sesión iniciada", "success");
+            }}
+          />
         </div>
+        <Toast toast={toast} />
         {renderTweaks()}
       </div>
     );
@@ -193,21 +418,11 @@ function HorarioApp() {
             value={t.theme}
             options={[
               { value: "glacier", label: "Claro" },
-              { value: "onyx",    label: "Onyx"  },
+              { value: "dark",    label: "Dark"  },
             ]}
             onChange={(v) => setTweak("theme", v)}
           />
-          <TweakSelect
-            label="Paleta de acento"
-            value={t.palette}
-            options={[
-              { value: "ice",    label: "Hielo (default)" },
-              { value: "ipn",    label: "Guinda IPN" },
-              { value: "forest", label: "Bosque" },
-              { value: "violet", label: "Violeta" },
-            ]}
-            onChange={(v) => setTweak("palette", v)}
-          />
+
           <TweakSelect
             label="Fuente display"
             value={t.display}
@@ -244,6 +459,11 @@ function HorarioApp() {
         </TweakSection>
 
         <TweakSection label="Simulación (Home)">
+          <TweakToggle
+            label="Hora real (auto)"
+            value={t.autoSync}
+            onChange={(v) => setTweak("autoSync", v)}
+          />
           <TweakSelect
             label="Día"
             value={t.simDay}
@@ -254,20 +474,20 @@ function HorarioApp() {
               { value: "Jue", label: "Jueves" },
               { value: "Vie", label: "Viernes" },
             ]}
-            onChange={(v) => setTweak("simDay", v)}
+            onChange={(v) => { setTweak("autoSync", false); setTweak("simDay", v); }}
           />
           <TweakSlider
             label="Hora"
             value={t.simHour}
             min={8} max={22} step={0.25} unit="h"
-            onChange={(v) => setTweak("simHour", v)}
+            onChange={(v) => { setTweak("autoSync", false); setTweak("simHour", v); }}
           />
         </TweakSection>
 
         <TweakSection label="Atajos">
           <TweakButton label="Home"        onClick={() => reset("home")} />
           <TweakButton label="Login"       onClick={() => setTweak("loggedIn", false)} secondary />
-          <TweakButton label="Tareas"      onClick={() => { reset("home"); push("tareas"); }} secondary />
+          <TweakButton label="Tareas"      onClick={() => reset("tasks")} secondary />
           <TweakButton label="Vista semanal" onClick={() => { reset("home"); push("semana"); }} secondary />
           <TweakButton label="Compartir"   onClick={() => setShareOpen(true)} secondary />
         </TweakSection>
@@ -316,8 +536,80 @@ function HorarioApp() {
 
         {/* Share sheet */}
         <Sheet open={shareOpen} onClose={() => setShareOpen(false)}>
-          <Screens.ShareSheetContent onClose={() => setShareOpen(false)} />
+          <Screens.ShareSheetContent onClose={() => setShareOpen(false)} notify={notify} />
         </Sheet>
+
+        {/* Quick create sheet */}
+        <Sheet open={quickOpen} onClose={() => setQuickOpen(false)} title="Crear">
+          <QuickCreateSheet
+            onClose={() => setQuickOpen(false)}
+            onNote={() => {
+              setQuickOpen(false);
+              openNewNote();
+            }}
+            onTask={() => {
+              setQuickOpen(false);
+              reset("tasks");
+              notify("Toca + para crear la tarea", "info");
+            }}
+            onShare={() => {
+              setQuickOpen(false);
+              setShareOpen(true);
+            }}
+            onCalc={() => {
+              setQuickOpen(false);
+              push("calc");
+            }}
+          />
+        </Sheet>
+
+        {/* Logout confirmation sheet */}
+        <Sheet open={logoutOpen} onClose={() => setLogoutOpen(false)} title="¿Cerrar sesión?">
+          <div style={{ padding: "0 22px 22px" }}>
+            <p style={{ fontSize: 13.5, color: "var(--text-2)", lineHeight: 1.5, marginBottom: 16 }}>
+              Tu progreso (calificaciones, asistencia, tareas y notas) se queda guardado en este dispositivo. Vuelve a entrar con tu correo @ipn.mx cuando quieras.
+            </p>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1.5fr", gap: 10 }}>
+              <button className="btn" onClick={() => setLogoutOpen(false)} style={{ height: 46 }}>Cancelar</button>
+              <button
+                className="btn btn-primary"
+                onClick={doLogout}
+                style={{ height: 46, background: "var(--danger)", color: "#fff" }}
+              >
+                <Icon.x size={14} stroke={2.4} /> Cerrar sesión
+              </button>
+            </div>
+          </div>
+        </Sheet>
+
+        {/* Reset demo sheet */}
+        <Sheet open={resetOpen} onClose={() => setResetOpen(false)} title="Restaurar datos demo">
+          <div style={{ padding: "0 22px 22px" }}>
+            <p style={{ fontSize: 13.5, color: "var(--text-2)", lineHeight: 1.5, marginBottom: 12 }}>
+              Esto borra todo lo guardado en este dispositivo y restablece los valores iniciales:
+            </p>
+            <div className="card" style={{ padding: 12, marginBottom: 16 }}>
+              <ul style={{ paddingLeft: 18, margin: 0, fontSize: 12.5, color: "var(--text-2)", lineHeight: 1.7 }}>
+                <li>Calificaciones y asistencia</li>
+                <li>Tareas y conexiones</li>
+                <li>Notas creadas</li>
+                <li>Perfil y preferencias</li>
+              </ul>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1.5fr", gap: 10 }}>
+              <button className="btn" onClick={() => setResetOpen(false)} style={{ height: 46 }}>Cancelar</button>
+              <button
+                className="btn btn-primary"
+                onClick={doReset}
+                style={{ height: 46, background: "var(--danger)", color: "#fff" }}
+              >
+                <Icon.reload size={14} stroke={2.4} /> Restaurar
+              </button>
+            </div>
+          </div>
+        </Sheet>
+
+        <Toast toast={toast} />
       </div>
 
       {renderTweaks()}

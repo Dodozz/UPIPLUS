@@ -1,14 +1,60 @@
 // horario — Screens: Login, Tareas, Semana, ComingSoon
 
-const { Icon, Avatar, TopBar, Segmented, Wordmark, BrandMark, GradeBar, Sheet } = window;
+const { Icon, TopBar, Segmented, BrandMark, Sheet } = window;
 
 // ──────────────────────────────────────────────────────────────
 // LOGIN — Apple-like, 2 steps
 // ──────────────────────────────────────────────────────────────
-function LoginScreen({ onSuccess, brand }) {
+function LoginScreen({ onSuccess, brand, notify }) {
   const [step, setStep] = React.useState(1); // 1 email · 2 password
   const [email, setEmail] = React.useState("bmendoza@ipn.mx");
   const [pwd, setPwd]     = React.useState("");
+  const [error, setError] = React.useState("");
+  const [busy, setBusy]   = React.useState(false);
+  const [showPwd, setShowPwd] = React.useState(false);
+
+  const continueWithEmail = () => {
+    const clean = email.trim().toLowerCase();
+    if (!/^[^\s@]+@ipn\.mx$/.test(clean)) {
+      setError("Usa un correo institucional @ipn.mx.");
+      return;
+    }
+    setEmail(clean);
+    setError("");
+    setStep(2);
+  };
+
+  const login = () => {
+    if (!pwd.trim()) {
+      setError("Escribe tu contraseña.");
+      return;
+    }
+    if (pwd.length < 6) {
+      setError("La contraseña debe tener al menos 6 caracteres.");
+      return;
+    }
+    if (/^(123456|password|qwerty|000000)$/i.test(pwd)) {
+      setError("Esa contraseña es demasiado común. Intenta otra.");
+      return;
+    }
+    setError("");
+    setBusy(true);
+    // Simulate auth delay
+    setTimeout(() => {
+      setBusy(false);
+      onSuccess?.();
+    }, 600);
+  };
+
+  const quickLogin = () => {
+    setError("");
+    setBusy(true);
+    setTimeout(() => {
+      setBusy(false);
+      notify?.("Sesión SAES simulada", "success");
+      onSuccess?.();
+    }, 500);
+  };
 
   return (
     <div className="screen" style={{ paddingTop: 64 }}>
@@ -32,17 +78,24 @@ function LoginScreen({ onSuccess, brand }) {
         <div style={{ marginTop: 28 }}>
           {step === 1 ? (
             <>
-              <label className="eyebrow" style={{ display: "block", marginBottom: 6 }}>CORREO</label>
+              <label htmlFor="login-email" className="eyebrow" style={{ display: "block", marginBottom: 6 }}>CORREO</label>
               <input
+                id="login-email"
+                name="email"
                 type="email"
+                inputMode="email"
+                autoComplete="email"
+                enterKeyHint="next"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && continueWithEmail()}
                 placeholder="tu_correo@ipn.mx"
+                aria-invalid={!!error}
                 style={inputStyle}
                 autoFocus
               />
               <button
-                onClick={() => setStep(2)}
+                onClick={continueWithEmail}
                 className="btn btn-primary"
                 style={{ width: "100%", height: 50, marginTop: 18, borderRadius: 14, fontSize: 15 }}
               >
@@ -52,34 +105,72 @@ function LoginScreen({ onSuccess, brand }) {
             </>
           ) : (
             <>
-              <button onClick={() => setStep(1)} style={{
+              <button onClick={() => setStep(1)} aria-label={`Cambiar correo (${email})`} style={{
                 display: "inline-flex", alignItems: "center", gap: 4,
                 fontSize: 12.5, color: "var(--text-3)", marginBottom: 14,
               }}>
                 <Icon.chevL size={13} /> {email}
               </button>
-              <label className="eyebrow" style={{ display: "block", marginBottom: 6 }}>CONTRASEÑA</label>
-              <input
-                type="password"
-                value={pwd}
-                onChange={(e) => setPwd(e.target.value)}
-                placeholder="••••••••"
-                style={inputStyle}
-                autoFocus
-              />
+              <label htmlFor="login-password" className="eyebrow" style={{ display: "block", marginBottom: 6 }}>CONTRASEÑA</label>
+              <div style={{ position: "relative" }}>
+                <input
+                  id="login-password"
+                  name="password"
+                  type={showPwd ? "text" : "password"}
+                  autoComplete="current-password"
+                  enterKeyHint="go"
+                  value={pwd}
+                  onChange={(e) => setPwd(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && login()}
+                  placeholder="Mínimo 6 caracteres"
+                  aria-invalid={!!error}
+                  style={{ ...inputStyle, paddingRight: 48 }}
+                  autoFocus
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPwd(p => !p)}
+                  aria-label={showPwd ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  aria-pressed={showPwd}
+                  title={showPwd ? "Ocultar" : "Mostrar"}
+                  style={{
+                    position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)",
+                    width: 36, height: 36, borderRadius: 10,
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    color: "var(--text-3)",
+                  }}
+                >
+                  <Icon.eye size={16} stroke={1.8} />
+                </button>
+              </div>
               <button
-                onClick={onSuccess}
+                onClick={login}
                 className="btn btn-primary"
-                style={{ width: "100%", height: 50, marginTop: 18, borderRadius: 14, fontSize: 15 }}
+                disabled={busy}
+                style={{ width: "100%", height: 50, marginTop: 18, borderRadius: 14, fontSize: 15, opacity: busy ? 0.7 : 1 }}
               >
-                Entrar
+                {busy ? "Entrando..." : "Entrar"}
               </button>
-              <button style={{
+              <button onClick={() => notify?.("Te enviaremos instrucciones a tu correo IPN.", "info")} style={{
                 width: "100%", marginTop: 12, fontSize: 13, color: "var(--text-3)",
               }}>
                 ¿Olvidaste tu contraseña?
               </button>
             </>
+          )}
+          {error && (
+            <div style={{
+              marginTop: 12,
+              padding: "9px 11px",
+              borderRadius: 12,
+              background: "rgba(214,57,57,.09)",
+              color: "var(--danger)",
+              border: ".5px solid rgba(214,57,57,.22)",
+              fontSize: 12.5,
+              fontWeight: 650,
+            }}>
+              {error}
+            </div>
           )}
         </div>
 
@@ -90,7 +181,7 @@ function LoginScreen({ onSuccess, brand }) {
             <span style={{ fontSize: 11, color: "var(--text-3)", fontWeight: 600, letterSpacing: "0.06em" }}>O CON</span>
             <div style={{ flex: 1, height: 1, background: "var(--hairline)" }} />
           </div>
-          <button className="btn" style={{ width: "100%", height: 46, borderRadius: 14 }}>
+          <button className="btn" onClick={quickLogin} style={{ width: "100%", height: 46, borderRadius: 14 }}>
             <span style={{ display: "inline-flex", width: 18, height: 18, alignItems: "center", justifyContent: "center" }}>
               {/* Generic SAES-IPN logo placeholder */}
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg>
@@ -115,206 +206,30 @@ const inputStyle = {
 };
 
 // ──────────────────────────────────────────────────────────────
-// TAREAS — list + kanban
-// ──────────────────────────────────────────────────────────────
-const SEED_TASKS = [
-  { id:"t1", title:"Diagrama ER del proyecto",       sid:"bases",         type:"project", due:"Vie 16",  done:false, status:"doing" },
-  { id:"t2", title:"Examen 3er parcial",             sid:"conta",         type:"exam",    due:"Jue 22",  done:false, status:"todo" },
-  { id:"t3", title:"Práctica de redes",              sid:"comunicaciones",type:"task",    due:"Lun 18",  done:false, status:"todo" },
-  { id:"t4", title:"Resolver 10 ejercicios cap. 4",  sid:"estadistica",   type:"task",    due:"Mié 20",  done:false, status:"doing" },
-  { id:"t5", title:"Leer artículo metodológico",     sid:"metodologia",   type:"task",    due:"Vie 16",  done:true,  status:"done" },
-  { id:"t6", title:"Entrega 3 — sprint",             sid:"construccion",  type:"project", due:"Jue 22",  done:false, status:"todo" },
-  { id:"t7", title:"Repaso compiladores",            sid:"teoria",        type:"task",    due:"Mar 19",  done:false, status:"doing" },
-];
-
-function TareasScreen({ onBack }) {
-  const [view, setView] = React.useState("list");
-  const [tasks, setTasks] = React.useState(SEED_TASKS);
-
-  const counts = {
-    todo:  tasks.filter(t => t.status === "todo").length,
-    doing: tasks.filter(t => t.status === "doing").length,
-    done:  tasks.filter(t => t.status === "done").length,
-  };
-
-  const toggle = (id) => setTasks(ts => ts.map(t => t.id === id ? { ...t, done: !t.done, status: !t.done ? "done" : "todo" } : t));
-
-  return (
-    <div className="screen">
-      <TopBar
-        title="Tareas"
-        onBack={onBack}
-        action={<button className="iconbtn"><Icon.plus size={18} /></button>}
-      />
-      <div className="screen-body hs" style={{ padding: "4px 18px 110px" }}>
-
-        {/* Summary stats */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginBottom: 14 }}>
-          {[
-            { label: "Hoy",        value: tasks.filter(t => /Lun|Mar|Mié/.test(t.due)).length, hue: "var(--accent)" },
-            { label: "Pendientes", value: counts.todo + counts.doing, hue: "var(--warn)" },
-            { label: "Hechas",     value: counts.done, hue: "var(--success)" },
-          ].map((it, i) => (
-            <div key={i} className="card" style={{ padding: 12 }}>
-              <span className="display" style={{ fontSize: 30, color: it.hue }}>{it.value}</span>
-              <p style={{ fontSize: 10.5, color: "var(--text-3)", fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", marginTop: 2 }}>{it.label}</p>
-            </div>
-          ))}
-        </div>
-
-        {/* View toggle */}
-        <div style={{ marginBottom: 14, display: "flex", justifyContent: "flex-start" }}>
-          <Segmented
-            value={view}
-            onChange={setView}
-            options={[
-              { id: "list",   label: "Lista" },
-              { id: "kanban", label: "Kanban" },
-            ]}
-          />
-        </div>
-
-        {view === "list" ? (
-          <TaskListView tasks={tasks} onToggle={toggle} />
-        ) : (
-          <TaskKanbanView tasks={tasks} />
-        )}
-
-        <div style={{ height: 24 }} />
-      </div>
-    </div>
-  );
-}
-
-function TaskListView({ tasks, onToggle }) {
-  // group by due
-  const groups = {};
-  tasks.forEach(t => {
-    const key = t.done ? "Hechas" : t.due;
-    groups[key] = groups[key] || [];
-    groups[key].push(t);
-  });
-  const order = Object.keys(groups).sort((a, b) => a === "Hechas" ? 1 : b === "Hechas" ? -1 : 0);
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {order.map(key => (
-        <div key={key}>
-          <p className="eyebrow" style={{ marginBottom: 6 }}>{key.toUpperCase()}</p>
-          <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-            {groups[key].map((t, i) => (
-              <TaskRow key={t.id} t={t} onToggle={onToggle} divider={i > 0} />
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function TaskRow({ t, onToggle, divider }) {
-  const s = window.subj(t.sid);
-  const typeIcon = t.type === "exam" ? Icon.alert : t.type === "project" ? Icon.briefcase : Icon.flag;
-  const TypeIcon = typeIcon;
-  return (
-    <div style={{
-      display: "flex", alignItems: "center", gap: 10, padding: "12px 14px",
-      borderTop: divider ? ".5px solid var(--hairline)" : "none",
-    }}>
-      <button onClick={() => onToggle(t.id)} style={{
-        width: 20, height: 20, borderRadius: "50%",
-        border: t.done ? `1.8px solid ${s.color}` : "1.8px solid var(--mute)",
-        background: t.done ? s.color : "transparent",
-        display: "flex", alignItems: "center", justifyContent: "center",
-        flexShrink: 0, transition: "all .15s ease",
-      }}>
-        {t.done && <Icon.check size={11} stroke={3} style={{ color: "#fff" }} />}
-      </button>
-      <div className="stripe" style={{ background: s.color, width: 3, alignSelf: "stretch" }} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{
-          fontSize: 14, fontWeight: 500, letterSpacing: "-0.01em",
-          color: "var(--text)", textDecoration: t.done ? "line-through" : "none", opacity: t.done ? 0.5 : 1,
-        }}>{t.title}</p>
-        <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 3, fontSize: 11, color: "var(--text-3)" }}>
-          <span style={{ color: s.color, fontWeight: 600 }}>{s.short}</span>
-          <span>·</span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
-            <TypeIcon size={10} stroke={2} />
-            {t.type === "exam" ? "Examen" : t.type === "project" ? "Proyecto" : "Tarea"}
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function TaskKanbanView({ tasks }) {
-  const cols = [
-    { id: "todo",  label: "Por hacer", hue: "var(--text-3)" },
-    { id: "doing", label: "En curso",  hue: "var(--accent)" },
-    { id: "done",  label: "Hecho",     hue: "var(--success)" },
-  ];
-  return (
-    <div className="hs" style={{
-      display: "grid", gridTemplateColumns: "repeat(3, 220px)", gap: 12,
-      overflowX: "auto", paddingBottom: 8,
-    }}>
-      {cols.map(col => {
-        const ts = tasks.filter(t => t.status === col.id);
-        return (
-          <div key={col.id} className="card-flat" style={{ padding: 12, background: "var(--surface-2)", border: 0 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <span style={{ fontSize: 12, fontWeight: 700, color: col.hue, letterSpacing: "-0.01em" }}>{col.label}</span>
-              <span style={{ fontSize: 11, color: "var(--text-3)", fontWeight: 600 }}>{ts.length}</span>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {ts.map(t => {
-                const s = window.subj(t.sid);
-                return (
-                  <div key={t.id} className="card" style={{ padding: 10, fontSize: 12.5 }}>
-                    <div style={{ display: "flex", gap: 4, alignItems: "center", marginBottom: 5 }}>
-                      <span style={{ width: 5, height: 5, borderRadius: "50%", background: s.color }} />
-                      <span style={{ fontSize: 9.5, fontWeight: 700, color: s.color, letterSpacing: "0.06em" }}>{s.short.toUpperCase()}</span>
-                    </div>
-                    <p style={{ fontWeight: 500, lineHeight: 1.3, color: "var(--text)" }}>{t.title}</p>
-                    <p style={{ fontSize: 10.5, color: "var(--text-3)", marginTop: 5 }}>{t.due}</p>
-                  </div>
-                );
-              })}
-              <button style={{
-                padding: 10, borderRadius: 10, fontSize: 12,
-                border: "1px dashed var(--hairline)", color: "var(--text-3)",
-                textAlign: "center",
-              }}>
-                + Nueva
-              </button>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-// ──────────────────────────────────────────────────────────────
 // SEMANA — full week grid (Lun–Vie × hours)
 // ──────────────────────────────────────────────────────────────
 function SemanaScreen({ onBack, onOpenClass, sim }) {
   const days  = window.DAYS;
   const hours = [9,10,11,12,13,14,15,16,17,18,19,20,21,22];
   const rowH  = 38;
+  const gutterW = 32;
+  const dayCount = days.length;
+  const startHour = hours[0];
+  const endHour = hours[hours.length - 1] + 1;
+  const colWidth = `calc((100% - ${gutterW}px) / ${dayCount})`;
+  const gridCols = `${gutterW}px repeat(${dayCount}, 1fr)`;
+  const timeToY = (time) => (time - startHour) * rowH;
 
   return (
     <div className="screen">
       <TopBar title="Semana" onBack={onBack} />
-      <div className="screen-body hs" style={{ padding: "0 12px 110px" }}>
+      <div className="screen-body hs" style={{ padding: "0 12px var(--tabbar-reserved)" }}>
 
         {/* Day labels */}
         <div style={{
           position: "sticky", top: 0, zIndex: 5,
           background: "var(--bg-elev)",
-          display: "grid", gridTemplateColumns: "32px repeat(5, 1fr)",
+          display: "grid", gridTemplateColumns: gridCols,
           padding: "8px 0 6px",
           borderBottom: ".5px solid var(--hairline)",
         }}>
@@ -334,17 +249,30 @@ function SemanaScreen({ onBack, onOpenClass, sim }) {
         </div>
 
         {/* Grid */}
-        <div style={{
+        <div className="week-grid-full" style={{
           position: "relative",
-          display: "grid", gridTemplateColumns: "32px repeat(5, 1fr)",
+          display: "grid", gridTemplateColumns: gridCols,
           marginTop: 4,
         }}>
           {hours.map((h, hi) => (
             <React.Fragment key={h}>
-              <div style={{
-                fontSize: 9.5, color: "var(--text-3)", textAlign: "right", paddingRight: 6,
-                height: rowH, lineHeight: `${rowH}px`, fontWeight: 600,
-              }}>{h}</div>
+              <div data-hour={h} style={{
+                position: "relative",
+                height: rowH,
+                fontSize: 9.5,
+                color: "var(--text-3)",
+                fontWeight: 600,
+              }}>
+                <span style={{
+                  position: "absolute",
+                  top: 0,
+                  right: 6,
+                  lineHeight: 1,
+                  transform: hi === 0 ? "translateY(1px)" : "translateY(-50%)",
+                }}>
+                  {h}
+                </span>
+              </div>
               {days.map(d => (
                 <div key={d + h} style={{
                   height: rowH,
@@ -360,14 +288,18 @@ function SemanaScreen({ onBack, onOpenClass, sim }) {
             const s = window.subj(c.sid);
             const dayIdx = days.indexOf(c.day);
             if (dayIdx < 0) return null;
-            const top = (c.s - hours[0]) * rowH + 4 + 26; // 4px row offset + header height ~26
-            const height = (c.e - c.s) * rowH - 4;
-            const colWidth = `calc((100% - 32px) / 5)`;
-            const left = `calc(32px + ${dayIdx} * ${colWidth} + 2px)`;
+            const top = timeToY(c.s);
+            const height = timeToY(c.e) - timeToY(c.s);
+            const left = `calc(${gutterW}px + ${dayIdx} * ${colWidth} + 2px)`;
             const width = `calc(${colWidth} - 4px)`;
             return (
               <button
                 key={c.id}
+                className="week-class-block"
+                data-class-id={c.id}
+                data-day={c.day}
+                data-start={c.s}
+                data-end={c.e}
                 onClick={() => onOpenClass(c)}
                 style={{
                   position: "absolute", top, left, width, height,
@@ -378,8 +310,8 @@ function SemanaScreen({ onBack, onOpenClass, sim }) {
                   overflow: "hidden",
                 }}
               >
-                <p style={{ fontSize: 9.5, fontWeight: 700, lineHeight: 1.2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {s.short}
+                <p style={{ fontSize: 9.5, fontWeight: 800, lineHeight: 1.2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", letterSpacing: "0.03em" }}>
+                  {(s.code || s.short).toUpperCase()}
                 </p>
                 <p style={{ fontSize: 8.5, opacity: 0.85, marginTop: 2, lineHeight: 1.1 }}>
                   {c.room}
@@ -389,28 +321,28 @@ function SemanaScreen({ onBack, onOpenClass, sim }) {
           })}
 
           {/* "Now" line if applicable */}
-          {sim && days.includes(sim.day) && sim.hour >= hours[0] && sim.hour <= hours[hours.length-1]+1 && (
+          {sim && days.includes(sim.day) && sim.hour >= startHour && sim.hour <= endHour && (
             <div style={{
               position: "absolute",
-              left: `calc(32px + ${days.indexOf(sim.day)} * (100% - 32px) / 5 + 2px)`,
-              width: `calc((100% - 32px) / 5 - 4px)`,
-              top: (sim.hour - hours[0]) * rowH + 4 + 26,
+              left: `calc(${gutterW}px + ${days.indexOf(sim.day)} * ${colWidth} + 2px)`,
+              width: `calc(${colWidth} - 4px)`,
+              top: timeToY(sim.hour),
               height: 2,
-              background: "var(--danger)",
-              boxShadow: "0 0 0 4px rgba(220, 57, 57, 0.1)",
+              background: "var(--accent)",
+              boxShadow: "0 0 0 4px var(--accent-glow)",
               borderRadius: 999,
               zIndex: 2,
               pointerEvents: "none",
             }}>
               <div style={{
                 position: "absolute", left: -3, top: -3, width: 8, height: 8, borderRadius: "50%",
-                background: "var(--danger)",
+                background: "var(--accent)",
               }} />
             </div>
           )}
         </div>
 
-        <div style={{ height: 24 }} />
+        <div style={{ height: 8 }} />
       </div>
     </div>
   );
@@ -419,11 +351,11 @@ function SemanaScreen({ onBack, onOpenClass, sim }) {
 // ──────────────────────────────────────────────────────────────
 // COMING SOON — generic
 // ──────────────────────────────────────────────────────────────
-function ComingSoonScreen({ onBack, title = "Mapa", subtitle = "Próximamente", description }) {
+function ComingSoonScreen({ onBack, title = "Mapa", subtitle = "Próximamente", description, notify }) {
   return (
     <div className="screen">
       <TopBar title={title} onBack={onBack} />
-      <div className="screen-body hs" style={{ padding: "24px 26px 110px", display: "flex", flexDirection: "column" }}>
+      <div className="screen-body hs screen-pad" style={{ paddingTop: 24, display: "flex", flexDirection: "column" }}>
 
         {/* Hero glass card */}
         <div className="glass" style={{
@@ -470,7 +402,12 @@ function ComingSoonScreen({ onBack, title = "Mapa", subtitle = "Próximamente", 
             <p style={{ fontSize: 13.5, fontWeight: 600 }}>Avísame cuando esté listo</p>
             <p style={{ fontSize: 11.5, color: "var(--text-3)" }}>Una sola notificación.</p>
           </div>
-          <button className="btn btn-primary btn-pill">Activar</button>
+          <button
+            className="btn btn-primary btn-pill"
+            onClick={() => notify?.("Aviso activado", "success")}
+          >
+            Activar
+          </button>
         </div>
 
         {/* What we're building */}
@@ -503,7 +440,6 @@ function ComingSoonScreen({ onBack, title = "Mapa", subtitle = "Próximamente", 
 window.Screens = window.Screens || {};
 Object.assign(window.Screens, {
   Login: LoginScreen,
-  Tareas: TareasScreen,
   Semana: SemanaScreen,
   ComingSoon: ComingSoonScreen,
 });
@@ -596,6 +532,15 @@ function taskSortValue2(t) {
   return t.dueDate || "9999-12-31";
 }
 
+window.TaskData = {
+  storageKey: TASK2_STORAGE_KEY,
+  seed: TASK2_SEED,
+  normalize: normalizeTask2,
+  todayISO: task2TodayISO,
+  isOverdue: isTaskOverdue2,
+  isToday: isTaskToday2,
+};
+
 const taskInputBase2 = {
   width: "100%",
   background: "var(--surface-2)",
@@ -607,11 +552,12 @@ const taskInputBase2 = {
   fontSize: 14,
 };
 
-function TareasScreenV2({ onBack }) {
+function TareasScreenV2({ onBack, notify }) {
   const [view, setView] = React.useState("list");
   const [query, setQuery] = React.useState("");
   const [subjectFilter, setSubjectFilter] = React.useState("all");
   const [statusFilter, setStatusFilter] = React.useState("open");
+  const [priorityFilter, setPriorityFilter] = React.useState("all");
   const [composerOpen, setComposerOpen] = React.useState(false);
   const [draft, setDraft] = React.useState(emptyTaskDraft2());
   const [tasks, setTasks] = React.useState(() => {
@@ -640,6 +586,7 @@ function TareasScreenV2({ onBack }) {
   const subjectIds = Object.keys(window.SUBJECTS);
   const scopedTasks = tasks
     .filter(t => subjectFilter === "all" ? true : t.sid === subjectFilter)
+    .filter(t => priorityFilter === "all" ? true : t.priority === priorityFilter)
     .filter(t => {
       const q = query.trim().toLowerCase();
       if (!q) return true;
@@ -680,6 +627,7 @@ function TareasScreenV2({ onBack }) {
       setTasks(prev => [normalizeTask2({ ...draft, id: `t${Date.now()}`, title, created: Date.now(), updated: Date.now() }), ...prev]);
     }
     setComposerOpen(false);
+    notify?.(draft.id ? "Tarea actualizada" : "Tarea agregada", "success");
   };
 
   const setTaskStatus = (id, status) =>
@@ -688,8 +636,10 @@ function TareasScreenV2({ onBack }) {
   const toggleTask = (id) =>
     setTasks(prev => prev.map(t => t.id === id ? normalizeTask2({ ...t, status: t.status === "done" ? "todo" : "done", updated: Date.now() }) : t));
 
-  const deleteTask = (id) =>
+  const deleteTask = (id) => {
     setTasks(prev => prev.filter(t => t.id !== id));
+    notify?.("Tarea eliminada", "info");
+  };
 
   return (
     <div className="screen">
@@ -697,9 +647,9 @@ function TareasScreenV2({ onBack }) {
         title="Tareas"
         subtitle={`${tasks.length} registradas`}
         onBack={onBack}
-        action={<button className="iconbtn" title="Nueva tarea" onClick={() => openComposer()}><Icon.plus size={18} /></button>}
+        action={<button className="iconbtn" title="Nueva tarea" aria-label="Nueva tarea" onClick={() => openComposer()}><Icon.plus size={18} /></button>}
       />
-      <div className="screen-body hs" style={{ padding: "4px 18px 110px" }}>
+      <div className="screen-body hs screen-pad" style={{ paddingTop: 4 }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 8, marginBottom: 14 }}>
           {[
             { label: "Hoy", value: counts.today, hue: "var(--accent)" },
@@ -729,7 +679,7 @@ function TareasScreenV2({ onBack }) {
           {query && <button onClick={() => setQuery("")} style={{ color: "var(--text-3)" }}><Icon.x size={14} /></button>}
         </div>
 
-        <div className="hs" style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4, marginBottom: 10 }}>
+        <div className="hs scroll-row" style={{ marginBottom: 8 }}>
           <button className={subjectFilter === "all" ? "chip chip-accent" : "chip"} onClick={() => setSubjectFilter("all")} style={{ flexShrink: 0 }}>Todas</button>
           {subjectIds.map(sid => {
             const s = window.subj(sid);
@@ -738,6 +688,31 @@ function TareasScreenV2({ onBack }) {
               <button key={sid} className={active ? "chip chip-accent" : "chip"} onClick={() => setSubjectFilter(sid)} style={{ flexShrink: 0 }}>
                 <span style={{ width: 8, height: 8, borderRadius: 2, background: s.color }} />
                 {s.short}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="hs scroll-row" style={{ gap: 6, marginBottom: 10 }}>
+          {[
+            { id: "all", label: "Prioridad" },
+            { id: "high", label: "Alta", hue: "var(--danger)" },
+            { id: "normal", label: "Media", hue: "var(--accent)" },
+            { id: "low", label: "Baja", hue: "var(--text-3)" },
+          ].map(p => {
+            const active = priorityFilter === p.id;
+            return (
+              <button
+                key={p.id}
+                onClick={() => setPriorityFilter(p.id)}
+                className={active ? "chip chip-accent" : "chip"}
+                style={{
+                  flexShrink: 0, fontSize: 11.5,
+                  ...(active && p.hue ? { background: `${p.hue}1a`, color: p.hue, border: 0 } : {}),
+                }}
+              >
+                {p.hue && <span style={{ width: 6, height: 6, borderRadius: "50%", background: p.hue }} />}
+                {p.label}
               </button>
             );
           })}
@@ -768,11 +743,14 @@ function TareasScreenV2({ onBack }) {
             <div style={{ display: "flex", gap: 5, flexShrink: 0 }}>
               {TASK2_STATUSES.map(st => (
                 <span key={st.id} style={{
-                  minWidth: 24, height: 24, borderRadius: 999,
-                  display: "inline-flex", alignItems: "center", justifyContent: "center",
+                  minWidth: 54, height: 24, borderRadius: 999, padding: "0 8px",
+                  display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4,
                   background: "var(--surface-2)", border: ".5px solid var(--hairline)",
                   color: st.hue, fontSize: 11, fontWeight: 800,
-                }}>{boardCounts[st.id]}</span>
+                }}>
+                  <span>{st.label.slice(0, 3)}</span>
+                  <span>{boardCounts[st.id]}</span>
+                </span>
               ))}
             </div>
           )}
@@ -784,7 +762,7 @@ function TareasScreenV2({ onBack }) {
           <TaskKanbanViewV2 tasks={scopedTasks} onStatus={setTaskStatus} onEdit={editTask} onDelete={deleteTask} onNew={(status) => openComposer({ status })} />
         )}
 
-        <div style={{ height: 24 }} />
+        <div style={{ height: 8 }} />
       </div>
 
       <Sheet open={composerOpen} onClose={() => setComposerOpen(false)} title={draft.id ? "Editar tarea" : "Nueva tarea"}>
@@ -799,11 +777,11 @@ function TaskComposerV2({ draft, setDraft, onSubmit, onCancel }) {
   return (
     <div style={{ padding: "0 20px 22px", display: "flex", flexDirection: "column", gap: 12 }}>
       <label>
-        <span className="eyebrow" style={{ display: "block", marginBottom: 6 }}>TITULO</span>
+        <span className="eyebrow" style={{ display: "block", marginBottom: 6 }}>TÍTULO</span>
         <input
           value={draft.title}
           onChange={(e) => setDraft(d => ({ ...d, title: e.target.value }))}
-          placeholder="Ej. Entregar practica de redes"
+          placeholder="Ej. Entregar práctica de redes"
           autoFocus
           style={taskInputBase2}
         />
@@ -826,7 +804,7 @@ function TaskComposerV2({ draft, setDraft, onSubmit, onCancel }) {
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
         <label>
-          <span className="eyebrow" style={{ display: "block", marginBottom: 6 }}>FECHA LIMITE</span>
+          <span className="eyebrow" style={{ display: "block", marginBottom: 6 }}>FECHA LÍMITE</span>
           <input type="date" value={draft.dueDate || ""} onChange={(e) => setDraft(d => ({ ...d, dueDate: e.target.value }))} style={taskInputBase2} />
         </label>
         <label>
@@ -871,7 +849,7 @@ function TaskListViewV2({ tasks, onToggle, onStatus, onEdit, onDelete, onNew }) 
   const groups = [
     { id: "overdue", label: "Vencidas", test: isTaskOverdue2 },
     { id: "today", label: "Hoy", test: isTaskToday2 },
-    { id: "upcoming", label: "Proximas", test: t => t.status !== "done" && !isTaskOverdue2(t) && !isTaskToday2(t) && t.dueDate },
+    { id: "upcoming", label: "Próximas", test: t => t.status !== "done" && !isTaskOverdue2(t) && !isTaskToday2(t) && t.dueDate },
     { id: "nodue", label: "Sin fecha", test: t => t.status !== "done" && !t.dueDate },
     { id: "done", label: "Hechas", test: t => t.status === "done" },
   ].map(g => ({ ...g, tasks: tasks.filter(g.test) })).filter(g => g.tasks.length);
@@ -881,7 +859,7 @@ function TaskListViewV2({ tasks, onToggle, onStatus, onEdit, onDelete, onNew }) 
       <div className="card" style={{ padding: 18, textAlign: "center" }}>
         <Icon.flag size={22} stroke={1.8} style={{ color: "var(--text-3)", marginBottom: 8 }} />
         <h4 style={{ fontSize: 14, marginBottom: 4 }}>No hay tareas con estos filtros</h4>
-        <p style={{ fontSize: 12, color: "var(--text-3)", marginBottom: 12 }}>Crea una nueva o cambia la busqueda.</p>
+        <p style={{ fontSize: 12, color: "var(--text-3)", marginBottom: 12 }}>Crea una nueva o cambia la búsqueda.</p>
         <button className="btn btn-primary" onClick={onNew}>Nueva tarea</button>
       </div>
     );
@@ -903,11 +881,18 @@ function TaskListViewV2({ tasks, onToggle, onStatus, onEdit, onDelete, onNew }) 
   );
 }
 
+const TASK_PRIORITY_META = {
+  high:   { label: "ALTA",  hue: "var(--danger)" },
+  normal: { label: "MEDIA", hue: "var(--accent)" },
+  low:    { label: "BAJA",  hue: "var(--text-3)" },
+};
+
 function TaskRowV2({ t, onToggle, onStatus, onEdit, onDelete, divider }) {
   const s = window.subj(t.sid);
   const meta = TASK2_TYPES[t.type] || TASK2_TYPES.task;
   const TypeIcon = meta.icon;
   const overdue = isTaskOverdue2(t);
+  const prio = TASK_PRIORITY_META[t.priority] || TASK_PRIORITY_META.normal;
   return (
     <div style={{
       display: "flex", alignItems: "center", gap: 10, padding: "12px 12px",
@@ -923,12 +908,28 @@ function TaskRowV2({ t, onToggle, onStatus, onEdit, onDelete, divider }) {
         {t.done && <Icon.check size={12} stroke={3} style={{ color: "#fff" }} />}
       </button>
       <div className="stripe" style={{ background: s.color, width: 3, alignSelf: "stretch" }} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{
-          fontSize: 14, fontWeight: 650, letterSpacing: "-0.01em",
-          color: "var(--text)", textDecoration: t.done ? "line-through" : "none", opacity: t.done ? 0.55 : 1,
-          whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
-        }}>{t.title}</p>
+      <button
+        onClick={() => onEdit(t)}
+        title="Editar tarea"
+        style={{
+          flex: 1, minWidth: 0, textAlign: "left", background: "transparent", border: 0, padding: 0, cursor: "pointer",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <p style={{
+            fontSize: 14, fontWeight: 650, letterSpacing: "-0.01em",
+            color: "var(--text)", textDecoration: t.done ? "line-through" : "none", opacity: t.done ? 0.55 : 1,
+            whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", flex: 1, minWidth: 0,
+          }}>{t.title}</p>
+          {t.priority === "high" && !t.done && (
+            <span style={{
+              fontSize: 9, fontWeight: 800, letterSpacing: "0.05em",
+              padding: "2px 6px", borderRadius: 5,
+              background: `${prio.hue}1f`, color: prio.hue,
+              flexShrink: 0,
+            }}>{prio.label}</span>
+          )}
+        </div>
         <div style={{ display: "flex", gap: 7, alignItems: "center", marginTop: 4, fontSize: 10.8, color: "var(--text-3)", flexWrap: "wrap" }}>
           <span style={{ color: s.color, fontWeight: 700 }}>{s.short}</span>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
@@ -936,7 +937,7 @@ function TaskRowV2({ t, onToggle, onStatus, onEdit, onDelete, divider }) {
           </span>
           <span style={{ color: overdue ? "var(--danger)" : "var(--text-3)", fontWeight: overdue ? 700 : 500 }}>{formatTaskDue2(t)}</span>
         </div>
-      </div>
+      </button>
       <select
         value={t.status}
         onChange={(e) => onStatus(t.id, e.target.value)}
@@ -945,7 +946,6 @@ function TaskRowV2({ t, onToggle, onStatus, onEdit, onDelete, divider }) {
       >
         {TASK2_STATUSES.map(st => <option key={st.id} value={st.id}>{st.label}</option>)}
       </select>
-      <button className="iconbtn iconbtn-flat" title="Editar" onClick={() => onEdit(t)}><Icon.edit size={15} /></button>
       <button className="iconbtn iconbtn-flat" title="Eliminar" onClick={() => onDelete(t.id)} style={{ color: "var(--danger)" }}><Icon.trash size={15} /></button>
     </div>
   );
@@ -978,6 +978,7 @@ function TaskKanbanViewV2({ tasks, onStatus, onEdit, onDelete, onNew }) {
                 <button
                   onClick={() => onNew(col.id)}
                   title="Nueva tarea"
+                  aria-label={`Nueva tarea en ${col.label}`}
                   className="iconbtn iconbtn-flat"
                   style={{ width: 28, height: 28 }}
                 >
@@ -992,6 +993,7 @@ function TaskKanbanViewV2({ tasks, onStatus, onEdit, onDelete, onNew }) {
               {ts.length === 0 && (
                 <button
                   onClick={() => onNew(col.id)}
+                  aria-label={`Nueva tarea en ${col.label}`}
                   style={{
                     padding: "13px 10px", borderRadius: 10, fontSize: 12, fontWeight: 700,
                     border: "1px dashed var(--hairline)", color: "var(--text-3)",
@@ -1035,7 +1037,7 @@ function TaskKanbanCardV2({ t, onStatus, onEdit, onDelete }) {
         <span style={{ marginLeft: "auto", color: isTaskOverdue2(t) ? "var(--danger)" : "var(--text-3)", fontWeight: isTaskOverdue2(t) ? 800 : 500 }}>{formatTaskDue2(t)}</span>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "30px 1fr 30px 30px", gap: 6 }}>
-        <button title="Mover atras" disabled={!prev} onClick={() => prev && onStatus(t.id, prev.id)} className="btn" style={{ height: 28, padding: 0, opacity: prev ? 1 : 0.35 }}><Icon.chevL size={13} /></button>
+        <button title="Mover atrás" disabled={!prev} onClick={() => prev && onStatus(t.id, prev.id)} className="btn" style={{ height: 28, padding: 0, opacity: prev ? 1 : 0.35 }}><Icon.chevL size={13} /></button>
         <button title="Editar" onClick={() => onEdit(t)} className="btn" style={{ height: 28, padding: 0, fontSize: 11 }}>Editar</button>
         <button title="Mover adelante" disabled={!next} onClick={() => next && onStatus(t.id, next.id)} className="btn" style={{ height: 28, padding: 0, opacity: next ? 1 : 0.35 }}><Icon.chevR size={13} /></button>
         <button title="Eliminar" onClick={() => onDelete(t.id)} className="btn" style={{ height: 28, padding: 0, color: "var(--danger)" }}><Icon.trash size={13} /></button>
