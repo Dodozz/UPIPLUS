@@ -82,28 +82,39 @@ function TopBar({ title, subtitle, action, onBack, transparent = false }) {
   );
 }
 
-// ─────────────────── Bottom tab bar ───────────────────
+// ─────────────────── Bottom tab bar (Liquid Capsule) ───────────────────
+// Mobile-first: inactive tabs are icon-only (fixed 44px tap target),
+// active tab expands to show its label inline with a filled icon variant
+// and accent-tinted pill. Width morphs with a spring curve.
 function TabBar({ active, onChange }) {
   const tabs = [
-    { id: "home",  label: "Hoy",      icon: Icon.home },
-    { id: "subj",  label: "Materias", icon: Icon.book },
-    { id: "notes", label: "Notas",    icon: Icon.pen  },
-    { id: "more",  label: "Más",      icon: Icon.grid },
+    { id: "home",   label: "Hoy",        icon: Icon.home,  fill: Icon.homeFill  },
+    { id: "tasks",  label: "Tareas",     icon: Icon.flag,  fill: Icon.flagFill  },
+    { id: "subj",   label: "Materias",   icon: Icon.book,  fill: Icon.bookFill  },
+    { id: "social", label: "Compañeros", icon: Icon.users, fill: Icon.usersFill },
+    { id: "more",   label: "Más",        icon: Icon.grid,  fill: Icon.gridFill  },
   ];
   return (
     <div className="tabbar">
-      <div className="tabbar-inner">
+      <div className="tabbar-inner" role="tablist" aria-label="Navegación principal">
         {tabs.map(t => {
-          const IconC = t.icon;
           const on = active === t.id;
+          const IconC = on ? t.fill : t.icon;
           return (
             <button
               key={t.id}
+              type="button"
               className={`tab ${on ? "tab-active" : ""}`}
               onClick={() => onChange(t.id)}
+              role="tab"
+              aria-selected={on}
+              aria-label={t.label}
+              title={t.label}
             >
-              <span className="tab-bg" />
-              <IconC size={20} stroke={on ? 2.1 : 1.7} />
+              <span className="tab-bg" aria-hidden="true" />
+              <span className="tab-icon">
+                <IconC size={21} stroke={1.85} />
+              </span>
               <span className="tab-label">{t.label}</span>
             </button>
           );

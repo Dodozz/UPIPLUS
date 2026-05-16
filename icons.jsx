@@ -66,6 +66,71 @@ const Icon = {
   toggle:    (p) => <Svg {...p}><rect x="2" y="6" width="20" height="12" rx="6"/><circle cx="16" cy="12" r="3"/></Svg>,
   palette:   (p) => <Svg {...p}><path d="M12 22a10 10 0 0 1 0-20c5 0 9 4 9 8 0 3-2 4-4 4h-2a2 2 0 0 0-2 2 3 3 0 0 1-1 6z"/><circle cx="7" cy="11" r="1.2"/><circle cx="9" cy="6" r="1.2"/><circle cx="14" cy="5" r="1.2"/><circle cx="18" cy="9" r="1.2"/></Svg>,
   briefcase: (p) => <Svg {...p}><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></Svg>,
+  target:    (p) => <Svg {...p}><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></Svg>,
+  star:      (p) => <Svg {...p}><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3l-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/></Svg>,
+  info:      (p) => <Svg {...p}><circle cx="12" cy="12" r="9"/><path d="M12 10v6M12 7.5v.01"/></Svg>,
+  eye:       (p) => <Svg {...p}><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></Svg>,
+  reload:    (p) => <Svg {...p}><path d="M4 12a8 8 0 1 1 2.34 5.66L4 20"/><path d="M4 14v-4h4"/></Svg>,
+  save:      (p) => <Svg {...p}><path d="M5 3h11l3 3v15H5zM8 3v6h8V3"/><path d="M8 14h8v7H8z"/></Svg>,
+  checkCircle:(p) => <Svg {...p}><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></Svg>,
+  message:   (p) => <Svg {...p}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></Svg>,
+  send:      (p) => <Svg {...p}><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></Svg>,
+  crown:     (p) => <Svg {...p}><path d="M2 20h20L19 8l-5 5-2-7-2 7-5-5z"/></Svg>,
+  compare:   (p) => <Svg {...p}><path d="M8 3v18M16 3v18M3 8h18M3 16h18"/></Svg>,
+  heart:     (p) => <Svg {...p}><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></Svg>,
+  thumbUp:   (p) => <Svg {...p}><path d="M7 22V11M16 5l-4 6h6a2 2 0 0 1 2 2l-1 7a2 2 0 0 1-2 2H7"/><path d="M16 5a2 2 0 0 0-2-2h-1a3 3 0 0 0-3 3v3"/></Svg>,
+  smile:     (p) => <Svg {...p}><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r=".8"/><circle cx="15" cy="10" r=".8"/><path d="M8 14c1 1.5 2.5 2.5 4 2.5s3-1 4-2.5"/></Svg>,
+  attach:    (p) => <Svg {...p}><path d="M21 11l-9 9a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5L10 18.5a2 2 0 0 1-2.8-2.8L15 8"/></Svg>,
+  doubleCheck:(p)=> <Svg {...p}><path d="M2 13l4 4 10-12M11 17l1 1 9-11"/></Svg>,
+  mic:       (p) => <Svg {...p}><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></Svg>,
 };
+
+// ─────────── Filled variants (for tab bar active state) ───────────
+// Solid silhouettes that match the outline counterparts. Used by TabBar
+// to express the active state with stronger visual weight.
+const FillSvg = ({ size = 20, children, ...rest }) => (
+  <svg
+    width={size} height={size} viewBox="0 0 24 24"
+    fill="currentColor" stroke="none"
+    {...rest}
+  >{children}</svg>
+);
+
+Icon.homeFill = (p) => (
+  <FillSvg {...p}>
+    <path d="M3 20.5V11.2a1 1 0 0 1 .35-.76l8-7a1 1 0 0 1 1.3 0l8 7a1 1 0 0 1 .35.76V20.5a.5.5 0 0 1-.5.5H15v-5.5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1V21H3.5a.5.5 0 0 1-.5-.5z" />
+  </FillSvg>
+);
+
+Icon.flagFill = (p) => (
+  <FillSvg {...p}>
+    <path d="M5.4 2A.4.4 0 0 0 5 2.4V22a1 1 0 0 0 2 0v-9h10.4a1 1 0 0 0 .82-1.58L16 8l2.22-3.42A1 1 0 0 0 17.4 3H7v-.6A.4.4 0 0 0 6.6 2z" />
+  </FillSvg>
+);
+
+Icon.bookFill = (p) => (
+  <FillSvg {...p}>
+    <path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H18.5a.5.5 0 0 1 .5.5V19a.5.5 0 0 1-.5.5H7.5A1.5 1.5 0 0 0 6 21a1 1 0 0 1-1 1z" />
+    <rect x="4" y="3" width="1.5" height="18" rx=".75" opacity=".55" />
+  </FillSvg>
+);
+
+Icon.usersFill = (p) => (
+  <FillSvg {...p}>
+    <circle cx="9" cy="8" r="3.8" />
+    <path d="M2 20.6v-.6A5 5 0 0 1 7 15h4a5 5 0 0 1 5 5v.6a.4.4 0 0 1-.4.4H2.4a.4.4 0 0 1-.4-.4z" />
+    <circle cx="17.4" cy="7" r="2.7" />
+    <path d="M22 16.6a3.6 3.6 0 0 0-3.6-2.6h-1.7a5 5 0 0 1 1.7 3.5v.5h3.2a.4.4 0 0 0 .4-.4z" />
+  </FillSvg>
+);
+
+Icon.gridFill = (p) => (
+  <FillSvg {...p}>
+    <rect x="3"    y="3"    width="7.5" height="7.5" rx="2" />
+    <rect x="13.5" y="3"    width="7.5" height="7.5" rx="2" />
+    <rect x="3"    y="13.5" width="7.5" height="7.5" rx="2" />
+    <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" />
+  </FillSvg>
+);
 
 window.Icon = Icon;

@@ -1,8 +1,8 @@
-// horario — Screens: Notes list + Note Editor (markdown w/ live preview)
+// horario — Screens: Notes list + Note Editor (Apple Notes style)
 
-const { Icon, TopBar, Segmented } = window;
+const { Icon, TopBar, Sheet } = window;
 
-// Simple markdown renderer (subset)
+// Simple markdown renderer (subset) — used by notes list preview cards
 function renderMD(src) {
   if (!src) return "";
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -44,7 +44,7 @@ function renderMD(src) {
 // ──────────────────────────────────────────────────────────────
 // Notes list
 // ──────────────────────────────────────────────────────────────
-function NotesScreen({ notes = [], onOpenNote, onNew }) {
+function NotesScreen({ notes = [], onOpenNote, onNew, onBack }) {
   const [filter, setFilter] = React.useState("all");
   const [q, setQ] = React.useState("");
 
@@ -60,12 +60,15 @@ function NotesScreen({ notes = [], onOpenNote, onNew }) {
       <TopBar
         title="Notas"
         subtitle={`${notes.length} apuntes`}
+        onBack={onBack}
         action={
-          <button className="iconbtn" onClick={onNew}><Icon.plus size={18} /></button>
+          <button className="iconbtn" title="Nueva nota" aria-label="Nueva nota" onClick={onNew}>
+            <Icon.plus size={18} />
+          </button>
         }
       />
 
-      <div className="screen-body hs" style={{ padding: "8px 18px 110px" }}>
+      <div className="screen-body hs screen-pad" style={{ paddingTop: 8 }}>
 
         {/* Search */}
         <div style={{
@@ -88,7 +91,7 @@ function NotesScreen({ notes = [], onOpenNote, onNew }) {
         </div>
 
         {/* Filter chips */}
-        <div className="hs" style={{ display: "flex", gap: 8, marginBottom: 14, overflowX: "auto", paddingBottom: 4 }}>
+        <div className="hs scroll-row" style={{ marginBottom: 14 }}>
           <button onClick={() => setFilter("all")} className={filter === "all" ? "chip chip-accent" : "chip"} style={{ flexShrink: 0 }}>
             Todas
           </button>
@@ -196,158 +199,155 @@ function NoteRow({ note, onClick }) {
 }
 
 // ──────────────────────────────────────────────────────────────
-// Note editor
+// Markdown ↔ HTML conversion for the rich editor
 // ──────────────────────────────────────────────────────────────
-function NoteEditor({ id, onBack }) {
-  const orig = window.NOTES.find(n => n.id === id) || window.NOTES[0];
-  const [body, setBody]   = React.useState(orig.body);
-  const [title, setTitle] = React.useState(orig.title);
-  const [mode, setMode]   = React.useState("preview");
-  const s = window.subj(orig.sid);
-
-  const words = body.trim() ? body.trim().split(/\s+/).length : 0;
-
-  return (
-    <div className="screen">
-      <TopBar
-        title={s.short}
-        subtitle="EDITANDO NOTA"
-        onBack={onBack}
-        action={
-          <div style={{ display: "flex", gap: 8 }}>
-            <button className="iconbtn"><Icon.bookmark size={18} /></button>
-            <button className="iconbtn"><Icon.more size={18} /></button>
-          </div>
-        }
-      />
-      <div className="screen-body hs" style={{ padding: "4px 18px 110px" }}>
-
-        {/* Title */}
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Título…"
-          style={{
-            background: "transparent", border: 0, outline: "none", width: "100%",
-            fontSize: 24, fontWeight: 700, letterSpacing: "-0.025em", lineHeight: 1.2,
-            color: "var(--text)", padding: "8px 0",
-            fontFamily: "'Geist', system-ui",
-          }}
-        />
-
-        {/* Meta */}
-        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11.5, color: "var(--text-3)", marginBottom: 14 }}>
-          <span style={{ width: 8, height: 8, borderRadius: "50%", background: s.color }} />
-          <span style={{ color: s.color, fontWeight: 600 }}>{s.short}</span>
-          <span>·</span>
-          <span>{words} palabras · {Math.max(1, Math.ceil(words/200))} min lectura</span>
-        </div>
-
-        {/* Tabs: write / preview / split */}
-        <div style={{ marginBottom: 12 }}>
-          <Segmented
-            value={mode}
-            onChange={setMode}
-            options={[
-              { id: "write",   label: "Escribir" },
-              { id: "preview", label: "Vista previa" },
-              { id: "split",   label: "Dividir" },
-            ]}
-          />
-        </div>
-
-        {/* Editor body */}
-        {mode === "write" && (
-          <textarea
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            spellCheck={false}
-            style={{
-              width: "100%", minHeight: 320,
-              background: "var(--surface-2)", border: ".5px solid var(--hairline-2)",
-              borderRadius: 16, padding: 14,
-              fontFamily: "'Geist Mono', SF Mono, monospace", fontSize: 13.5, lineHeight: 1.7,
-              color: "var(--text)", outline: "none", resize: "vertical",
-            }}
-          />
-        )}
-        {mode === "preview" && (
-          <div
-            className="card"
-            style={{ padding: 18, color: "var(--text)", minHeight: 320 }}
-            dangerouslySetInnerHTML={{ __html: renderMD(body) }}
-          />
-        )}
-        {mode === "split" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <textarea
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              spellCheck={false}
-              style={{
-                width: "100%", height: 200,
-                background: "var(--surface-2)", border: ".5px solid var(--hairline-2)",
-                borderRadius: 14, padding: 12,
-                fontFamily: "'Geist Mono', monospace", fontSize: 12.5, lineHeight: 1.65,
-                color: "var(--text)", outline: "none", resize: "vertical",
-              }}
-            />
-            <div
-              className="card"
-              style={{ padding: 14, color: "var(--text)", minHeight: 200 }}
-              dangerouslySetInnerHTML={{ __html: renderMD(body) }}
-            />
-          </div>
-        )}
-
-        {/* Floating format toolbar */}
-        {(mode === "write" || mode === "split") && (
-          <div style={{
-            position: "sticky", bottom: 110, marginTop: 14, justifyContent: "center",
-            display: "flex", pointerEvents: "auto",
-          }}>
-            <div className="glass" style={{
-              display: "inline-flex", padding: 4, gap: 2, borderRadius: 14,
-            }}>
-              {[
-                { icon: Icon.hash,     label: "H" },
-                { icon: Icon.bold,     label: "B" },
-                { icon: Icon.italic,   label: "I" },
-                { icon: Icon.list,     label: "•" },
-                { icon: Icon.check,    label: "☐" },
-                { icon: Icon.link,     label: "L" },
-              ].map((b, i) => {
-                const IconC = b.icon;
-                return (
-                  <button key={i} style={{
-                    width: 34, height: 34, borderRadius: 10, color: "var(--text-2)",
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                  }}>
-                    <IconC size={15} stroke={1.8} />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        <div style={{ height: 60 }} />
-      </div>
-    </div>
-  );
+function mdToHtml(src) {
+  if (!src) return "<div><br></div>";
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const inl = (s) => {
+    s = esc(s);
+    s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+    s = s.replace(/(^|\s)\*([^*\s][^*]*[^*\s]|[^*\s])\*/g, '$1<i>$2</i>');
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2">$1</a>');
+    return s;
+  };
+  const lines = src.split("\n");
+  const out = [];
+  let inUl = false;
+  let inOl = false;
+  const closeUl = () => { if (inUl) { out.push("</ul>"); inUl = false; } };
+  const closeOl = () => { if (inOl) { out.push("</ol>"); inOl = false; } };
+  const closeAll = () => { closeUl(); closeOl(); };
+  for (const raw of lines) {
+    const t = raw.trim();
+    if (!t) { closeAll(); out.push("<div><br></div>"); continue; }
+    if (/^###\s/.test(t)) { closeAll(); out.push(`<h3>${inl(t.replace(/^###\s+/, ""))}</h3>`); continue; }
+    if (/^##\s/.test(t))  { closeAll(); out.push(`<h2>${inl(t.replace(/^##\s+/, ""))}</h2>`); continue; }
+    if (/^#\s/.test(t))   { closeAll(); out.push(`<h1>${inl(t.replace(/^#\s+/, ""))}</h1>`); continue; }
+    if (/^\d+\.\s/.test(t)) {
+      closeUl();
+      if (!inOl) { out.push("<ol>"); inOl = true; }
+      out.push(`<li>${inl(t.replace(/^\d+\.\s+/, ""))}</li>`);
+      continue;
+    }
+    if (/^[-*]\s/.test(t)) {
+      closeOl();
+      if (!inUl) { out.push("<ul>"); inUl = true; }
+      out.push(`<li>${inl(t.replace(/^[-*]\s+/, ""))}</li>`);
+      continue;
+    }
+    if (/^>\s/.test(t)) { closeAll(); out.push(`<blockquote>${inl(t.replace(/^>\s+/, ""))}</blockquote>`); continue; }
+    if (/^---+$/.test(t)) { closeAll(); out.push("<hr>"); continue; }
+    closeAll();
+    out.push(`<div>${inl(t)}</div>`);
+  }
+  closeAll();
+  return out.join("");
 }
 
-function NoteEditorV2({ id, notes = [], updateNote, deleteNote, onBack }) {
+function htmlToMd(html) {
+  if (!html) return "";
+  const tmp = document.createElement("div");
+  tmp.innerHTML = html;
+
+  const inlineToMd = (el) => {
+    let result = "";
+    for (const c of el.childNodes) {
+      if (c.nodeType === 3) { result += c.textContent; continue; }
+      if (c.nodeType !== 1) continue;
+      const tag = c.tagName.toLowerCase();
+      const inner = inlineToMd(c);
+      if (tag === "b" || tag === "strong") result += `**${inner}**`;
+      else if (tag === "i" || tag === "em") result += `*${inner}*`;
+      else if (tag === "code") result += `\`${inner}\``;
+      else if (tag === "a") result += `[${inner}](${c.getAttribute("href") || ""})`;
+      else if (tag === "br") result += "\n";
+      else result += inner;
+    }
+    return result;
+  };
+
+  const walk = (node) => {
+    const lines = [];
+    for (const c of node.childNodes) {
+      if (c.nodeType === 3) {
+        const t = c.textContent;
+        if (t.trim()) lines.push(t);
+        continue;
+      }
+      if (c.nodeType !== 1) continue;
+      const tag = c.tagName.toLowerCase();
+      const txt = inlineToMd(c);
+
+      if (tag === "h1") lines.push(`# ${txt}`);
+      else if (tag === "h2") lines.push(`## ${txt}`);
+      else if (tag === "h3") lines.push(`### ${txt}`);
+      else if (tag === "blockquote") lines.push(`> ${txt}`);
+      else if (tag === "hr") lines.push("---");
+      else if (tag === "br") lines.push("");
+      else if (tag === "ul") {
+        for (const li of c.querySelectorAll(":scope > li")) {
+          lines.push(`- ${inlineToMd(li)}`);
+        }
+      }
+      else if (tag === "ol") {
+        let n = 1;
+        for (const li of c.querySelectorAll(":scope > li")) {
+          lines.push(`${n}. ${inlineToMd(li)}`);
+          n++;
+        }
+      }
+      else if (tag === "div" || tag === "p" || tag === "span") {
+        const inner = inlineToMd(c);
+        if (inner.trim()) lines.push(inner);
+        else lines.push("");
+      }
+      else {
+        const inner = inlineToMd(c);
+        if (inner.trim()) lines.push(inner);
+      }
+    }
+    return lines.join("\n");
+  };
+
+  return walk(tmp).replace(/\n{3,}/g, "\n\n").trim();
+}
+
+
+// ──────────────────────────────────────────────────────────────
+// Note Editor — Apple Notes style
+// One single contentEditable area. You write, you see. That's it.
+// ──────────────────────────────────────────────────────────────
+function NoteEditorApple({ id, notes = [], updateNote, deleteNote, onBack }) {
   const note = notes.find(n => n.id === id);
-  const [mode, setMode] = React.useState("write");
   const [confirmDelete, setConfirmDelete] = React.useState(false);
-  const textareaRef = React.useRef(null);
+  const [linkSheet, setLinkSheet] = React.useState(false);
+  const [linkText, setLinkText] = React.useState("");
+  const [linkUrl, setLinkUrl] = React.useState("https://");
+  const editorRef = React.useRef(null);
+  const saveTimer = React.useRef(null);
+  const lastId = React.useRef(null);
+  const savedSelectionRef = React.useRef(null);
+
+  // Load markdown → HTML into the editor whenever note id changes
+  React.useEffect(() => {
+    if (!note || !editorRef.current) return;
+    if (lastId.current === id) return;
+    lastId.current = id;
+    editorRef.current.innerHTML = mdToHtml(note.body || "");
+  }, [id, note]);
+
+  // Cleanup save timer on unmount
+  React.useEffect(() => {
+    return () => { clearTimeout(saveTimer.current); };
+  }, []);
 
   if (!note) {
     return (
       <div className="screen">
         <TopBar title="Notas" subtitle="NO ENCONTRADA" onBack={onBack} />
-        <div className="screen-body hs" style={{ padding: "24px 18px 110px" }}>
+        <div className="screen-body hs screen-pad" style={{ paddingTop: 24 }}>
           <div className="card" style={{ padding: 18, textAlign: "center" }}>
             <p style={{ fontSize: 13, color: "var(--text-2)" }}>Esta nota ya no existe.</p>
           </div>
@@ -356,71 +356,82 @@ function NoteEditorV2({ id, notes = [], updateNote, deleteNote, onBack }) {
     );
   }
 
-  const body = note.body || "";
-  const title = note.title || "";
   const s = window.subj(note.sid);
-  const words = body.trim() ? body.trim().split(/\s+/).length : 0;
-  const setBody = (next) => updateNote(id, { body: next });
+  const words = (note.body || "").trim() ? (note.body || "").trim().split(/\s+/).length : 0;
 
-  const insertMarkdown = (kind) => {
-    const el = textareaRef.current;
-    const start = el ? el.selectionStart : body.length;
-    const end = el ? el.selectionEnd : body.length;
-    const selected = body.slice(start, end);
-    let replacement = "";
+  // Debounced save: convert HTML back to markdown
+  const saveNow = () => {
+    if (!editorRef.current) return;
+    const md = htmlToMd(editorRef.current.innerHTML);
+    updateNote(id, { body: md, updated: Date.now() });
+  };
 
-    if (kind === "heading") {
-      replacement = selected
-        ? selected.split("\n").map(line => line.startsWith("# ") ? line : `# ${line || "Titulo"}`).join("\n")
-        : "# Titulo";
-    }
-    if (kind === "bold") replacement = `**${selected || "texto"}**`;
-    if (kind === "italic") replacement = `*${selected || "texto"}*`;
-    if (kind === "list") {
-      replacement = selected
-        ? selected.split("\n").map(line => line.startsWith("- ") ? line : `- ${line || "punto"}`).join("\n")
-        : "- punto";
-    }
-    if (kind === "check") {
-      replacement = selected
-        ? selected.split("\n").map(line => line.startsWith("- [ ] ") ? line : `- [ ] ${line || "pendiente"}`).join("\n")
-        : "- [ ] pendiente";
-    }
-    if (kind === "link") replacement = `[${selected || "texto"}](https://)`;
+  const scheduleSave = () => {
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(saveNow, 500);
+  };
 
-    const next = body.slice(0, start) + replacement + body.slice(end);
-    setBody(next);
-    requestAnimationFrame(() => {
-      if (!textareaRef.current) return;
-      const pos = start + replacement.length;
-      textareaRef.current.focus();
-      textareaRef.current.setSelectionRange(pos, pos);
-    });
+  // Toolbar: execCommand helpers (onMouseDown to keep focus in editor)
+  const exec = (cmd, val) => {
+    editorRef.current?.focus();
+    document.execCommand(cmd, false, val || null);
+    scheduleSave();
+  };
+
+  const doHeading = () => exec("formatBlock", "h2");
+  const doBold    = () => exec("bold");
+  const doItalic  = () => exec("italic");
+  const doList    = () => exec("insertUnorderedList");
+  const doCheck   = () => {
+    editorRef.current?.focus();
+    document.execCommand("insertHTML", false, '<div>☐ </div>');
+    scheduleSave();
+  };
+  const openLinkSheet = () => {
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && editorRef.current?.contains(sel.anchorNode)) {
+      savedSelectionRef.current = sel.getRangeAt(0).cloneRange();
+      setLinkText(sel.toString() || "");
+    } else {
+      savedSelectionRef.current = null;
+      setLinkText("");
+    }
+    setLinkUrl("https://");
+    setLinkSheet(true);
+  };
+  const applyLink = () => {
+    if (!linkUrl.trim() || linkUrl.trim() === "https://") return;
+    editorRef.current?.focus();
+    if (savedSelectionRef.current) {
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(savedSelectionRef.current);
+    }
+    const label = (linkText || linkUrl).trim();
+    const href = linkUrl.trim();
+    const html = `<a href="${href}">${label.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</a>&nbsp;`;
+    document.execCommand("insertHTML", false, html);
+    setLinkSheet(false);
+    scheduleSave();
   };
 
   const handleDelete = () => {
-    if (!confirmDelete) {
-      setConfirmDelete(true);
-      return;
-    }
+    if (!confirmDelete) { setConfirmDelete(true); return; }
     onBack();
-    setTimeout(() => deleteNote(id), 380);
+    setTimeout(() => deleteNote(id), 350);
   };
 
-  const editorStyle = {
-    width: "100%", minHeight: 340,
-    background: "var(--surface-2)", border: ".5px solid var(--hairline-2)",
-    borderRadius: 16, padding: 14,
-    fontFamily: "'Geist Mono', SF Mono, monospace", fontSize: 13.5, lineHeight: 1.7,
-    color: "var(--text)", outline: "none", resize: "vertical",
+  const handleBack = () => {
+    saveNow();
+    onBack();
   };
 
   return (
     <div className="screen">
       <TopBar
         title={s.short}
-        subtitle="EDITANDO NOTA"
-        onBack={onBack}
+        subtitle="NOTA"
+        onBack={handleBack}
         action={
           <div style={{ display: "flex", gap: 8 }}>
             <button
@@ -433,7 +444,7 @@ function NoteEditorV2({ id, notes = [], updateNote, deleteNote, onBack }) {
             </button>
             <button
               className="iconbtn"
-              title={confirmDelete ? "Confirmar eliminar" : "Eliminar"}
+              title={confirmDelete ? "Confirmar" : "Eliminar"}
               onClick={handleDelete}
               style={{ color: confirmDelete ? "var(--danger)" : "var(--text-2)" }}
             >
@@ -442,129 +453,204 @@ function NoteEditorV2({ id, notes = [], updateNote, deleteNote, onBack }) {
           </div>
         }
       />
-      <div className="screen-body hs" style={{ padding: "4px 18px 110px" }}>
+
+      <div className="screen-body hs screen-pad" style={{ paddingTop: 4 }}>
+
+        {/* ─── Title ─── */}
         <input
-          value={title}
+          value={note.title || ""}
           onChange={(e) => updateNote(id, { title: e.target.value })}
-          placeholder="Titulo..."
+          placeholder="Título…"
           style={{
             background: "transparent", border: 0, outline: "none", width: "100%",
-            fontSize: 24, fontWeight: 700, letterSpacing: "-0.025em", lineHeight: 1.2,
-            color: "var(--text)", padding: "8px 0",
+            fontSize: 26, fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1.15,
+            color: "var(--text)", padding: "10px 0 4px",
             fontFamily: "'Geist', system-ui",
           }}
         />
 
-        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11.5, color: "var(--text-3)", marginBottom: 12, flexWrap: "wrap" }}>
+        {/* ─── Meta ─── */}
+        <div style={{
+          display: "flex", alignItems: "center", gap: 8, fontSize: 11.5,
+          color: "var(--text-3)", marginBottom: 16, flexWrap: "wrap",
+        }}>
           <span style={{ width: 8, height: 8, borderRadius: "50%", background: s.color }} />
           <select
             value={note.sid}
             onChange={(e) => updateNote(id, { sid: e.target.value })}
             style={{
-              border: 0, outline: "none", background: "transparent", color: s.color,
-              fontSize: 11.5, fontWeight: 700, maxWidth: 170,
+              border: 0, outline: "none", background: "transparent",
+              color: s.color, fontSize: 11.5, fontWeight: 700, maxWidth: 170,
             }}
           >
             {Object.keys(window.SUBJECTS).map(sid => (
               <option key={sid} value={sid}>{window.subj(sid).short}</option>
             ))}
           </select>
-          <span>-</span>
-          <span>{words} palabras - {Math.max(1, Math.ceil(words / 200))} min lectura</span>
+          <span>·</span>
+          <span>{words} palabras · {Math.max(1, Math.ceil(words / 200))} min</span>
         </div>
 
+        {/* ─── Delete warning ─── */}
         {confirmDelete && (
-          <div className="card" style={{ padding: "9px 11px", marginBottom: 12, borderColor: "rgba(214,57,57,.35)", color: "var(--danger)", fontSize: 12, fontWeight: 700 }}>
-            Pulsa eliminar otra vez para borrar la nota.
-          </div>
-        )}
-
-        <div style={{ marginBottom: 12 }}>
-          <Segmented
-            value={mode}
-            onChange={setMode}
-            options={[
-              { id: "write",   label: "Escribir" },
-              { id: "preview", label: "Vista previa" },
-              { id: "split",   label: "Dividir" },
-            ]}
-          />
-        </div>
-
-        {mode === "write" && (
-          <textarea
-            ref={textareaRef}
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            spellCheck={false}
-            style={editorStyle}
-          />
-        )}
-        {mode === "preview" && (
-          <div
-            className="card"
-            style={{ padding: 18, color: "var(--text)", minHeight: 340 }}
-            dangerouslySetInnerHTML={{ __html: renderMD(body) }}
-          />
-        )}
-        {mode === "split" && (
-          <div style={{ display: "grid", gridTemplateRows: "minmax(220px, 1fr) minmax(220px, 1fr)", gap: 8, minHeight: 520 }}>
-            <textarea
-              ref={textareaRef}
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              spellCheck={false}
-              style={{ ...editorStyle, minHeight: 220, fontSize: 12.5, borderRadius: 14 }}
-            />
-            <div
-              className="card"
-              style={{ padding: 14, color: "var(--text)", minHeight: 220, overflowY: "auto" }}
-              dangerouslySetInnerHTML={{ __html: renderMD(body) }}
-            />
-          </div>
-        )}
-
-        {(mode === "write" || mode === "split") && (
-          <div style={{
-            position: "sticky", bottom: 110, marginTop: 14, justifyContent: "center",
-            display: "flex", pointerEvents: "auto",
+          <div className="card" style={{
+            padding: "9px 11px", marginBottom: 12,
+            borderColor: "rgba(214,57,57,.35)", color: "var(--danger)",
+            fontSize: 12, fontWeight: 700,
           }}>
-            <div className="glass" style={{
-              display: "inline-flex", padding: 4, gap: 2, borderRadius: 14,
-            }}>
-              {[
-                { icon: Icon.hash,   kind: "heading", label: "Titulo" },
-                { icon: Icon.bold,   kind: "bold",    label: "Negritas" },
-                { icon: Icon.italic, kind: "italic",  label: "Italicas" },
-                { icon: Icon.list,   kind: "list",    label: "Lista" },
-                { icon: Icon.check,  kind: "check",   label: "Checklist" },
-                { icon: Icon.link,   kind: "link",    label: "Link" },
-              ].map((b) => {
-                const IconC = b.icon;
-                return (
-                  <button
-                    key={b.kind}
-                    title={b.label}
-                    onClick={() => insertMarkdown(b.kind)}
-                    style={{
-                      width: 34, height: 34, borderRadius: 10, color: "var(--text-2)",
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                    }}
-                  >
-                    <IconC size={15} stroke={1.8} />
-                  </button>
-                );
-              })}
-            </div>
+            Pulsa eliminar otra vez para confirmar.
           </div>
         )}
+
+        {/* ═══ THE EDITOR ═══ */}
+        <div
+          ref={editorRef}
+          contentEditable
+          suppressContentEditableWarning
+          onInput={scheduleSave}
+          onBlur={saveNow}
+          style={{
+            minHeight: 380,
+            outline: "none",
+            fontSize: 15,
+            lineHeight: 1.75,
+            color: "var(--text)",
+            fontFamily: "'Geist', system-ui, sans-serif",
+            caretColor: "var(--accent)",
+            WebkitUserSelect: "text",
+            userSelect: "text",
+          }}
+        />
+
+        {/* ═══ Toolbar ═══ */}
+        <div style={{
+          position: "sticky", bottom: 110, marginTop: 18,
+          display: "flex", justifyContent: "center", pointerEvents: "auto",
+          zIndex: 10,
+        }}>
+          <div className="glass" style={{
+            display: "inline-flex", padding: "5px 8px", gap: 4, borderRadius: 14,
+          }}>
+            <button
+              title="Título"
+              onMouseDown={(e) => { e.preventDefault(); doHeading(); }}
+              style={{
+                width: 38, height: 38, borderRadius: 10,
+                color: "var(--text-2)",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: 15, fontWeight: 800, fontFamily: "'Geist', system-ui",
+                letterSpacing: "-0.02em",
+              }}
+            >
+              H
+            </button>
+            <button
+              title="Negritas"
+              onMouseDown={(e) => { e.preventDefault(); doBold(); }}
+              style={{
+                width: 38, height: 38, borderRadius: 10,
+                color: "var(--text-2)",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: 16, fontWeight: 800, fontFamily: "'Geist', system-ui",
+              }}
+            >
+              B
+            </button>
+            <button
+              title="Cursiva"
+              onMouseDown={(e) => { e.preventDefault(); doItalic(); }}
+              style={{
+                width: 38, height: 38, borderRadius: 10,
+                color: "var(--text-2)",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: 16, fontWeight: 600, fontStyle: "italic",
+                fontFamily: "'Geist', system-ui",
+              }}
+            >
+              I
+            </button>
+            <button
+              title="Lista"
+              onMouseDown={(e) => { e.preventDefault(); doList(); }}
+              style={{
+                width: 38, height: 38, borderRadius: 10,
+                color: "var(--text-2)",
+                display: "flex", alignItems: "center", justifyContent: "center",
+              }}
+            >
+              <Icon.list size={17} stroke={2} />
+            </button>
+            <button
+              title="Checklist"
+              onMouseDown={(e) => { e.preventDefault(); doCheck(); }}
+              style={{
+                width: 38, height: 38, borderRadius: 10,
+                color: "var(--text-2)",
+                display: "flex", alignItems: "center", justifyContent: "center",
+              }}
+            >
+              <Icon.check size={17} stroke={2} />
+            </button>
+            <button
+              title="Link"
+              onMouseDown={(e) => { e.preventDefault(); openLinkSheet(); }}
+              style={{
+                width: 38, height: 38, borderRadius: 10,
+                color: "var(--text-2)",
+                display: "flex", alignItems: "center", justifyContent: "center",
+              }}
+            >
+              <Icon.link size={17} stroke={2} />
+            </button>
+          </div>
+        </div>
 
         <div style={{ height: 60 }} />
       </div>
+
+      <Sheet open={linkSheet} onClose={() => setLinkSheet(false)} title="Insertar link">
+        <div style={{ padding: "0 22px 22px", display: "flex", flexDirection: "column", gap: 12 }}>
+          <label>
+            <span className="eyebrow" style={{ display: "block", marginBottom: 6 }}>TEXTO</span>
+            <input
+              value={linkText}
+              onChange={(e) => setLinkText(e.target.value)}
+              placeholder="Cómo se verá"
+              autoFocus
+              style={{
+                width: "100%", background: "var(--surface-2)", border: ".5px solid var(--hairline)",
+                borderRadius: 13, padding: "11px 12px", color: "var(--text)", outline: "none", fontSize: 14,
+              }}
+            />
+          </label>
+          <label>
+            <span className="eyebrow" style={{ display: "block", marginBottom: 6 }}>URL</span>
+            <input
+              value={linkUrl}
+              onChange={(e) => setLinkUrl(e.target.value)}
+              placeholder="https://"
+              type="url"
+              style={{
+                width: "100%", background: "var(--surface-2)", border: ".5px solid var(--hairline)",
+                borderRadius: 13, padding: "11px 12px", color: "var(--text)", outline: "none", fontSize: 14,
+              }}
+            />
+          </label>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1.5fr", gap: 10, marginTop: 4 }}>
+            <button className="btn" onClick={() => setLinkSheet(false)} style={{ height: 44 }}>Cancelar</button>
+            <button className="btn btn-primary" onClick={applyLink} style={{ height: 44 }}>
+              <Icon.link size={14} /> Insertar
+            </button>
+          </div>
+        </div>
+      </Sheet>
     </div>
   );
 }
 
+// ──────────────────────────────────────────────────────────────
+// Exports
+// ──────────────────────────────────────────────────────────────
 window.Screens = window.Screens || {};
 window.Screens.Notes = NotesScreen;
-window.Screens.NoteEditor = NoteEditorV2;
+window.Screens.NoteEditor = NoteEditorApple;

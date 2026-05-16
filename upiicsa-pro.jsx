@@ -27,8 +27,8 @@ const THEMES = {
        inp:"rgba(30,31,34,.95)",b1:"#5865f218",b2:"#5865f20c",b3:"#5865f208",noise:".018",dark:true}
   },
 
-  onyx:{
-    name:"Onyx",desc:"AMOLED puro. Máximo contraste.",
+  dark:{
+    name:"Dark",desc:"AMOLED puro. Máximo contraste.",
     accent:"#7c3aed",
     prev:"linear-gradient(135deg,#000000 0%,#0d0d10 50%,#7c3aed 100%)",
     C:{bg:"#0d0d10",panel:"rgba(18,18,22,.99)",elev:"rgba(12,12,15,.99)",bdr:"rgba(255,255,255,.07)",
@@ -6588,7 +6588,7 @@ Atajos: Ctrl+S guardar · Ctrl+P fijar · Ctrl+D duplicar · Ctrl+B negrita · C
                 <div className="sched-form-grid" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:7}}>
                   <div style={{gridColumn:"span 2",display:"flex",flexDirection:"column",gap:6}}>
                     <input className="inp" placeholder="Nombre de la materia *" value={nCls.name} onChange={e=>setNCls({...nCls,name:e.target.value})}/>
-                    {/* Color palette picker */}
+                    {/* Color picker */}
                     <div>
                       <p style={{fontSize:".52rem",fontWeight:700,textTransform:"uppercase",letterSpacing:".08em",color:C.td,marginBottom:5}}>Color de la materia</p>
                       <div style={{display:"flex",gap:5,flexWrap:"wrap"}}>
