@@ -446,7 +446,7 @@ const EMPTY_DET = {absences:0,notes:"",grades:{p1:"",p2:"",p3:""},links:[]};
 
 // ─── MOCK STUDENT DATA (social layer) ──────────────────────────────────────
 const MOCK_STUDENTS = [
-  {id:1,  name:"Braulio Mendoza",     email:"braulio@ipn.mx",   career:"ISC",  semester:6, gpa:8.7, bio:"Dev ☕ | Amante de React y café frío",   ring:"from-blue-500 to-cyan-400",   ringA:"#3b82f6",ringB:"#22d3ee",   subjects:["bases","modelos","construccion"],   online:true,  avatar:null},
+  {id:1,  name:"Estudiante UPIICSA",   email:"estudiante@example.com", career:"ISC",  semester:6, gpa:8.7, bio:"Dev ☕ | Amante de React y café frío",   ring:"from-blue-500 to-cyan-400",   ringA:"#3b82f6",ringB:"#22d3ee",   subjects:["bases","modelos","construccion"],   online:true,  avatar:null},
   {id:2,  name:"Estephanie Torres",   email:"este@ipn.mx",      career:"ISC",  semester:6, gpa:9.1, bio:"🎯 Algoritmos y buen diseño UI",           ring:"from-pink-500 to-rose-400",   ringA:"#ec4899",ringB:"#fb7185",   subjects:["bases","teoria","estadistica"],     online:true,  avatar:null},
   {id:3,  name:"Ana Daniela Rojas",   email:"anad@ipn.mx",      career:"IIA",  semester:4, gpa:7.4, bio:"Datos, datos y más datos 📊",              ring:"from-violet-500 to-purple-400",ringA:"#8b5cf6",ringB:"#a78bfa",  subjects:["modelos","probabilidad"],           online:false, avatar:null},
   {id:4,  name:"Carlos Ramírez",      email:"carlox@ipn.mx",    career:"ISC",  semester:8, gpa:6.9, bio:"Último semestre sobreviviendo 🫡",          ring:"from-amber-400 to-orange-500",ringA:"#fbbf24",ringB:"#f97316",  subjects:["metodologia","comunicaciones"],     online:false, avatar:null},

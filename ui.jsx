@@ -126,22 +126,76 @@ function TabBar({ active, onChange }) {
 
 // ─────────────────── Sheet (slide-up modal) ───────────────────
 function Sheet({ open, onClose, children, title, height = "auto" }) {
+  const dialogRef = React.useRef(null);
+  const lastFocusRef = React.useRef(null);
+
   React.useEffect(() => {
     if (!open) return;
-    const onKey = (e) => { if (e.key === "Escape") onClose?.(); };
+    lastFocusRef.current = document.activeElement;
+
+    const focusableSelector = [
+      "button:not([disabled])",
+      "input:not([disabled])",
+      "select:not([disabled])",
+      "textarea:not([disabled])",
+      "a[href]",
+      "[tabindex]:not([tabindex='-1'])",
+    ].join(",");
+
+    const focusFirst = () => {
+      const focusables = Array.from(dialogRef.current?.querySelectorAll(focusableSelector) || []);
+      (focusables[0] || dialogRef.current)?.focus?.();
+    };
+
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        onClose?.();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const focusables = Array.from(dialogRef.current?.querySelectorAll(focusableSelector) || []);
+      if (!focusables.length) {
+        e.preventDefault();
+        dialogRef.current?.focus?.();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    requestAnimationFrame(focusFirst);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      lastFocusRef.current?.focus?.();
+    };
   }, [open, onClose]);
+
   if (!open) return null;
   return (
     <>
       <div className="sheet-backdrop" onClick={onClose} />
-      <div className="sheet" style={{ height }} role="dialog" aria-modal="true">
+      <div
+        ref={dialogRef}
+        className="sheet"
+        style={{ height }}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title || "Panel"}
+        tabIndex={-1}
+      >
         <div className="sheet-handle" />
         {title && (
           <div style={{ padding: "8px 22px 12px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <h3 style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.02em" }}>{title}</h3>
-            <button className="iconbtn iconbtn-flat" onClick={onClose}>
+            <button className="iconbtn iconbtn-flat" onClick={onClose} aria-label="Cerrar">
               <Icon.x size={18} />
             </button>
           </div>
@@ -183,11 +237,13 @@ function Segmented({ options, value, onChange }) {
             key={opt.id}
             onClick={() => onChange(opt.id)}
             style={{
-              padding: "6px 12px", borderRadius: 10, fontSize: 13, fontWeight: 600,
+              minHeight: 34, padding: "6px 12px", borderRadius: 10, fontSize: 13, fontWeight: 600,
               background: on ? "var(--surface-solid)" : "transparent",
               color: on ? "var(--text)" : "var(--text-3)",
               boxShadow: on ? "var(--shadow-sm)" : "none",
-              transition: "all .15s ease",
+              transitionProperty: "background-color, color, box-shadow",
+              transitionDuration: "var(--motion-fast)",
+              transitionTimingFunction: "var(--ease-out-soft)",
             }}
           >{opt.label}</button>
         );

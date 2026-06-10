@@ -338,8 +338,8 @@ function AgendaList({ day, hour, onOpenClass }) {
     );
   }
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      {list.map(c => {
+    <div className="motion-stagger" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      {list.map((c, idx) => {
         const s = window.subj(c.sid);
         const isNow = hour >= c.s && hour < c.e;
         const isPast = hour >= c.e;
@@ -352,6 +352,7 @@ function AgendaList({ day, hour, onOpenClass }) {
               padding: "12px 14px", display: "flex", gap: 12, alignItems: "center",
               textAlign: "left", opacity: isPast ? 0.55 : 1,
               borderColor: isNow ? s.color + "55" : "var(--hairline)",
+              "--i": idx,
             }}
           >
             <div style={{ width: 60, whiteSpace: "nowrap", textAlign: "left" }}>
@@ -581,11 +582,11 @@ function HomeQuickStatRow({ onTasks, onAttendance, onRisk }) {
     { id: "risk", label: "Riesgo", value: risk.count, sub: "Materias", icon: Icon.flame, hue: "var(--danger)", onClick: () => onRisk(risk.focusSid) },
   ];
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
-      {items.map(it => {
+    <div className="motion-stagger" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+      {items.map((it, idx) => {
         const IconC = it.icon;
         return (
-          <button key={it.id} className="card home-action-card" style={{ padding: 12 }} onClick={it.onClick}>
+          <button key={it.id} className="card home-action-card" style={{ padding: 12, "--i": idx }} onClick={it.onClick}>
             <div style={{ display: "flex", alignItems: "center", gap: 6, color: it.hue, marginBottom: 6 }}>
               <IconC size={14} stroke={2} />
               <span className="eyebrow" style={{ color: "var(--text-3)" }}>{it.label}</span>

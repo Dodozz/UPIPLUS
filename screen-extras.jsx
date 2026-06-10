@@ -1391,6 +1391,7 @@ function readDismissedNotifs() {
 }
 function writeDismissedNotifs(ids) {
   try { localStorage.setItem(NOTIF_DISMISS_KEY, JSON.stringify(ids)); } catch (err) {}
+  window.BackendAPI?.setNotificationDismissals?.(ids);
 }
 function readNotifPrefs() {
   try {
@@ -1401,6 +1402,7 @@ function readNotifPrefs() {
 }
 function writeNotifPrefs(prefs) {
   try { localStorage.setItem(NOTIF_PREFS_KEY, JSON.stringify(prefs)); } catch (err) {}
+  window.BackendAPI?.updateNotificationPrefs?.(prefs);
 }
 
 function computeNotifications() {
@@ -1929,7 +1931,10 @@ window.Connections = {
     }
     window.Connections.write(Array.from(cur));
     writeConnMeta(meta);
-    return cur.has(id);
+    const connected = cur.has(id);
+    if (connected) window.BackendAPI?.connectFriend?.(id);
+    else window.BackendAPI?.disconnectFriend?.(id);
+    return connected;
   },
   has(id) {
     return window.Connections.read().includes(id);

@@ -1,0 +1,27 @@
+{
+  "name": "upiicsa-horario",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "backend": "node backend/server.js",
+    "backend:migrate": "node backend/migrate.js",
+    "backend:import-json": "node backend/import-json-to-postgres.mjs",
+    "backend:test": "node backend/smoke-test.mjs",
+    "postgres:up": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/postgres-up.ps1",
+    "postgres:bootstrap": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/postgres-bootstrap.ps1",
+    "dev": "vite --host 127.0.0.1",
+    "preview": "npm run build && vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "pg": "^8.21.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@babel/core": "7.26.10",
+    "@babel/preset-react": "7.26.3",
+    "vite": "6.4.2"
+  }
+}

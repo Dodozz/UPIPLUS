@@ -79,9 +79,11 @@ function SubjectsScreen({ onOpenSubject }) {
             </p>
           </div>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {sorted.map(sid => (
-              <SubjectRow key={sid} sid={sid} onClick={() => onOpenSubject(sid)} />
+          <div className="motion-stagger" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {sorted.map((sid, idx) => (
+              <div key={sid} style={{ "--i": idx }}>
+                <SubjectRow sid={sid} onClick={() => onOpenSubject(sid)} />
+              </div>
             ))}
           </div>
         )}
@@ -129,9 +131,10 @@ function SubjectRow({ sid, onClick }) {
 
   return (
     <button className="card" onClick={onClick} style={{
+      width: "100%",
       padding: 14, display: "flex", gap: 12, alignItems: "stretch", textAlign: "left",
     }}>
-      <div className="stripe" style={{ background: s.color, width: 3 }} />
+      <div className="stripe" style={{ background: s.color, color: s.color }} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 4 }}>
           <h4 style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.015em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>

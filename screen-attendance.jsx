@@ -107,12 +107,14 @@ function AttendanceScreen({ onBack, onOpenSubject, notify }) {
       notify?.("Necesitas una fecha", "error");
       return;
     }
+    const entry = { ...draft };
     setAttendance(prev => {
       const list = prev[sid] || [];
       // Replace existing entry for same date, or append
-      const filtered = list.filter(e => e.date !== draft.date);
-      return { ...prev, [sid]: [{ ...draft }, ...filtered] };
+      const filtered = list.filter(e => e.date !== entry.date);
+      return { ...prev, [sid]: [entry, ...filtered] };
     });
+    window.BackendAPI?.saveAttendance?.(sid, entry);
     setComposerFor(null);
     notify?.(`Registro guardado en ${window.subj(sid).short}`, "success");
   };
@@ -122,6 +124,7 @@ function AttendanceScreen({ onBack, onOpenSubject, notify }) {
       ...prev,
       [sid]: (prev[sid] || []).filter(e => e.date !== date),
     }));
+    window.BackendAPI?.deleteAttendance?.(sid, date);
     notify?.("Eliminado", "info");
   };
 
@@ -223,8 +226,8 @@ function AttendanceScreen({ onBack, onOpenSubject, notify }) {
             </p>
           </div>
         ) : (
-          <div style={{ margin: "0 18px", display: "flex", flexDirection: "column", gap: 10 }}>
-            {visibleSubjects.map(sid => {
+          <div className="motion-stagger" style={{ margin: "0 18px", display: "flex", flexDirection: "column", gap: 10 }}>
+            {visibleSubjects.map((sid, idx) => {
               const ss = window.subj(sid);
               const s = stats[sid];
               const isOpen = expanded === sid;
@@ -233,7 +236,7 @@ function AttendanceScreen({ onBack, onOpenSubject, notify }) {
               const progressPct = Math.min(unjust / window.ABSENCE_LIMIT, 1) * 100;
 
               return (
-                <div key={sid} className="card" style={{ padding: 0, overflow: "hidden" }}>
+                <div key={sid} className="card" style={{ padding: 0, overflow: "hidden", "--i": idx }}>
                   <button
                     onClick={() => setExpanded(isOpen ? null : sid)}
                     style={{

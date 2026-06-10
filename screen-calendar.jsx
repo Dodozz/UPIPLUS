@@ -372,7 +372,7 @@ function CalendarScreen({ onBack, onOpenSubject, notify }) {
         {/* Upcoming */}
         <div style={{ margin: "16px 18px 0" }}>
           <p className="eyebrow" style={{ marginBottom: 8 }}>PRÓXIMOS</p>
-          <div className="card" style={{ padding: 0, overflow: "hidden" }}>
+          <div className="card motion-stagger" style={{ padding: 0, overflow: "hidden" }}>
             {upcoming.length === 0 ? (
               <div style={{ padding: 18, textAlign: "center", color: "var(--text-3)", fontSize: 12.5 }}>
                 Sin eventos próximos en este filtro.
@@ -398,6 +398,7 @@ function CalendarScreen({ onBack, onOpenSubject, notify }) {
                     padding: "12px 14px", textAlign: "left",
                     borderTop: idx ? ".5px solid var(--hairline)" : "none",
                     background: "transparent",
+                    "--i": idx,
                   }}
                 >
                   <div style={{

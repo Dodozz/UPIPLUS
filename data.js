@@ -143,20 +143,20 @@ const NOTES = [
   { id:"n4", title:"Apuntes 12 may — Compiladores", sid:"teoria", type:"apunte", pinned:false,
     body:"# Análisis léxico\n\n## Tokens\n- Identificadores, palabras reservadas, operadores, literales.\n- Se reconocen con **autómatas finitos**.\n\n## Lex / Flex\n- Genera el escáner a partir de expresiones regulares.\n- Cada regla: `patrón { acción }`.\n\n## Ejemplo\n```\n[0-9]+      { return NUM; }\n[a-zA-Z_]+  { return ID;  }\n```",
     updated: Date.now() - 1000*60*60*36 },
-  { id:"n5", title:"Reunión equipo — Proyecto BDD", sid:"bases", type:"apunte", pinned:false,
-    body:"# Reunión equipo — 11 may\n\n**Asistentes:** Bra, Este, Diego\n\n## Acuerdos\n- Entregar diagrama ER el viernes\n- Bra: backend (Express + pg)\n- Este: frontend\n- Diego: pruebas + seed\n\n## Pendientes\n- [ ] Diagrama ER (Bra)\n- [ ] Mockup UI (Este)\n- [ ] Script de seed (Diego)",
+  { id:"n5", title:"Reunion equipo - Proyecto BDD", sid:"bases", type:"apunte", pinned:false,
+    body:"# Reunion equipo - 11 may\n\n**Asistentes:** Tu equipo de proyecto\n\n## Acuerdos\n- Entregar diagrama ER el viernes\n- Backend: Express + pg\n- Frontend: interfaz de usuario\n- QA: pruebas + seed\n\n## Pendientes\n- [ ] Diagrama ER\n- [ ] Mockup UI\n- [ ] Script de seed",
     updated: Date.now() - 1000*60*60*60 },
 ];
 
 const STUDENT = {
-  name: "Braulio Mendoza",
-  handle: "@bramen",
-  email: "bmendoza@ipn.mx",
+  name: "Estudiante UPIICSA",
+  handle: "@estudiante",
+  email: "",
   career: "ISC",
   semester: 6,
   group: "4CV40",
   gpa: 8.2,
-  initials: "BM",
+  initials: "UP",
 };
 
 const FRIENDS = [

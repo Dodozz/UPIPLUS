@@ -2,21 +2,38 @@
 
 const { Icon, TopBar, Segmented, BrandMark, Sheet } = window;
 
+function loadGoogleIdentityScript() {
+  if (window.google?.accounts?.id) return Promise.resolve();
+  if (window.__googleIdentityPromise) return window.__googleIdentityPromise;
+  window.__googleIdentityPromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    script.onload = resolve;
+    script.onerror = () => reject(new Error("No se pudo cargar Google Identity."));
+    document.head.appendChild(script);
+  });
+  return window.__googleIdentityPromise;
+}
+
 // ──────────────────────────────────────────────────────────────
 // LOGIN — Apple-like, 2 steps
 // ──────────────────────────────────────────────────────────────
 function LoginScreen({ onSuccess, brand, notify }) {
   const [step, setStep] = React.useState(1); // 1 email · 2 password
-  const [email, setEmail] = React.useState("bmendoza@ipn.mx");
+  const [email, setEmail] = React.useState("");
   const [pwd, setPwd]     = React.useState("");
   const [error, setError] = React.useState("");
   const [busy, setBusy]   = React.useState(false);
   const [showPwd, setShowPwd] = React.useState(false);
+  const [googleClientId, setGoogleClientId] = React.useState("");
+  const googleButtonRef = React.useRef(null);
 
   const continueWithEmail = () => {
     const clean = email.trim().toLowerCase();
-    if (!/^[^\s@]+@ipn\.mx$/.test(clean)) {
-      setError("Usa un correo institucional @ipn.mx.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
+      setError("Escribe un correo valido.");
       return;
     }
     setEmail(clean);
@@ -24,7 +41,7 @@ function LoginScreen({ onSuccess, brand, notify }) {
     setStep(2);
   };
 
-  const login = () => {
+  const login = async () => {
     if (!pwd.trim()) {
       setError("Escribe tu contraseña.");
       return;
@@ -39,22 +56,123 @@ function LoginScreen({ onSuccess, brand, notify }) {
     }
     setError("");
     setBusy(true);
-    // Simulate auth delay
+    try {
+      const session = await window.BackendAPI?.loginOrRegister?.(email, pwd);
+      if (session) {
+        await window.BackendAPI?.importLocalData?.(session?.user?.email || email);
+        setBusy(false);
+        onSuccess?.({ provider: "password", email, backend: true, ...session });
+        return;
+      }
+    } catch (err) {
+      console.warn("Backend auth fallback:", err.message);
+    }
     setTimeout(() => {
       setBusy(false);
-      onSuccess?.();
+      onSuccess?.({ provider: "password", email });
     }, 600);
   };
 
-  const quickLogin = () => {
+  const finishGoogleLogin = async (session, fallbackEmail) => {
+    await window.BackendAPI?.importLocalData?.(session?.user?.email || fallbackEmail);
+    setBusy(false);
+    notify?.("Cuenta de Google conectada", "success");
+    onSuccess?.({
+      provider: "google",
+      email: session?.user?.email || fallbackEmail,
+      backend: true,
+      ...session,
+    });
+  };
+
+  const googleCredentialLogin = async (credential) => {
+    if (!credential) {
+      setError("Google no devolvio credenciales.");
+      return;
+    }
     setError("");
     setBusy(true);
+    try {
+      const session = await window.BackendAPI?.googleLogin?.({ idToken: credential });
+      if (!session) throw new Error("Backend no disponible.");
+      await finishGoogleLogin(session, session?.user?.email);
+    } catch (err) {
+      console.warn("Google identity login failed:", err.message);
+      setBusy(false);
+      setError("No pudimos validar tu cuenta de Google.");
+    }
+  };
+
+  const googleLogin = async () => {
+    setError("");
+    setBusy(true);
+    const clean = email.trim().toLowerCase();
+    const googleEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean) ? clean : "usuario.google@gmail.com";
+    try {
+      const session = await window.BackendAPI?.googleLogin?.({
+        email: googleEmail,
+        name: googleEmail.split("@")[0],
+      });
+      if (session) {
+        await window.BackendAPI?.importLocalData?.(session?.user?.email || googleEmail);
+        setBusy(false);
+        notify?.("Cuenta de Google conectada", "success");
+        onSuccess?.({ provider: "google", email: googleEmail, backend: true, ...session });
+        return;
+      }
+    } catch (err) {
+      console.warn("Backend Google fallback:", err.message);
+    }
     setTimeout(() => {
       setBusy(false);
-      notify?.("Sesión SAES simulada", "success");
-      onSuccess?.();
+      notify?.("Cuenta de Google conectada", "success");
+      onSuccess?.({ provider: "google", email: googleEmail });
     }, 500);
   };
+
+  React.useEffect(() => {
+    let active = true;
+    const loadConfig = () => {
+      window.BackendAPI?.config?.()
+        .then((cfg) => {
+          if (active && cfg?.googleClientId) setGoogleClientId(cfg.googleClientId);
+        })
+        .catch(() => {});
+    };
+    loadConfig();
+    window.addEventListener("BackendAPIReady", loadConfig);
+    return () => {
+      active = false;
+      window.removeEventListener("BackendAPIReady", loadConfig);
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (!googleClientId || !googleButtonRef.current) return;
+    let cancelled = false;
+    loadGoogleIdentityScript()
+      .then(() => {
+        if (cancelled || !window.google?.accounts?.id || !googleButtonRef.current) return;
+        googleButtonRef.current.innerHTML = "";
+        window.google.accounts.id.initialize({
+          client_id: googleClientId,
+          callback: (response) => googleCredentialLogin(response?.credential),
+        });
+        window.google.accounts.id.renderButton(googleButtonRef.current, {
+          theme: "outline",
+          size: "large",
+          text: "continue_with",
+          shape: "rectangular",
+          width: Math.min(360, Math.max(260, googleButtonRef.current.offsetWidth || 300)),
+          locale: "es",
+        });
+      })
+      .catch((err) => {
+        console.warn("Google identity unavailable:", err.message);
+        if (!cancelled) setGoogleClientId("");
+      });
+    return () => { cancelled = true; };
+  }, [googleClientId]);
 
   return (
     <div className="screen" style={{ paddingTop: 64 }}>
@@ -70,7 +188,7 @@ function LoginScreen({ onSuccess, brand, notify }) {
             {(window.BRANDS[brand] || window.BRANDS.orbita).name}
           </h1>
           <p style={{ fontSize: 14, color: "var(--text-3)", marginTop: 8 }}>
-            {step === 1 ? "Inicia con tu correo IPN." : "Bienvenido de vuelta."}
+            {step === 1 ? "Inicia o crea tu cuenta con cualquier correo." : "Bienvenido de vuelta."}
           </p>
         </div>
 
@@ -89,7 +207,7 @@ function LoginScreen({ onSuccess, brand, notify }) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && continueWithEmail()}
-                placeholder="tu_correo@ipn.mx"
+                placeholder="nombre@correo.com"
                 aria-invalid={!!error}
                 style={inputStyle}
                 autoFocus
@@ -149,9 +267,9 @@ function LoginScreen({ onSuccess, brand, notify }) {
                 disabled={busy}
                 style={{ width: "100%", height: 50, marginTop: 18, borderRadius: 14, fontSize: 15, opacity: busy ? 0.7 : 1 }}
               >
-                {busy ? "Entrando..." : "Entrar"}
+                {busy ? "Entrando..." : "Entrar o crear cuenta"}
               </button>
-              <button onClick={() => notify?.("Te enviaremos instrucciones a tu correo IPN.", "info")} style={{
+              <button onClick={() => notify?.("Te enviaremos instrucciones a tu correo.", "info")} style={{
                 width: "100%", marginTop: 12, fontSize: 13, color: "var(--text-3)",
               }}>
                 ¿Olvidaste tu contraseña?
@@ -181,13 +299,31 @@ function LoginScreen({ onSuccess, brand, notify }) {
             <span style={{ fontSize: 11, color: "var(--text-3)", fontWeight: 600, letterSpacing: "0.06em" }}>O CON</span>
             <div style={{ flex: 1, height: 1, background: "var(--hairline)" }} />
           </div>
-          <button className="btn" onClick={quickLogin} style={{ width: "100%", height: 46, borderRadius: 14 }}>
-            <span style={{ display: "inline-flex", width: 18, height: 18, alignItems: "center", justifyContent: "center" }}>
-              {/* Generic SAES-IPN logo placeholder */}
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg>
-            </span>
-            SAES IPN
-          </button>
+          {googleClientId ? (
+            <div
+              ref={googleButtonRef}
+              aria-label="Continuar con Google"
+              style={{ width: "100%", minHeight: 44, display: "flex", justifyContent: "center" }}
+            />
+          ) : (
+            <button
+              className="btn"
+              onClick={googleLogin}
+              disabled={busy}
+              aria-label="Continuar con Google"
+              style={{ width: "100%", height: 46, borderRadius: 14, opacity: busy ? 0.7 : 1 }}
+            >
+              <span style={{ display: "inline-flex", width: 18, height: 18, alignItems: "center", justifyContent: "center" }}>
+                <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">
+                  <path fill="#4285F4" d="M17.6 9.2c0-.6-.1-1.1-.2-1.6H9v3.1h4.8c-.2 1-.8 1.9-1.7 2.5v2h2.7c1.6-1.5 2.8-3.6 2.8-6z"/>
+                  <path fill="#34A853" d="M9 18c2.4 0 4.4-.8 5.8-2.1l-2.7-2c-.8.5-1.8.8-3.1.8-2.3 0-4.3-1.6-5-3.7H1.2v2.1C2.7 16 5.6 18 9 18z"/>
+                  <path fill="#FBBC05" d="M4 10.9c-.2-.5-.3-1.2-.3-1.9S3.8 7.6 4 7.1V5H1.2C.4 6.2 0 7.6 0 9s.4 2.8 1.2 4L4 10.9z"/>
+                  <path fill="#EA4335" d="M9 3.6c1.3 0 2.5.5 3.4 1.3l2.5-2.5C13.4.9 11.4 0 9 0 5.6 0 2.7 2 1.2 5L4 7.1c.7-2.1 2.7-3.5 5-3.5z"/>
+                </svg>
+              </span>
+              Continuar con Google
+            </button>
+          )}
           <p style={{ textAlign: "center", fontSize: 11, color: "var(--text-3)", marginTop: 22, lineHeight: 1.5 }}>
             Al continuar aceptas los <a style={{ color: "var(--text-2)", textDecoration: "underline" }}>Términos</a>
             {" "}y la <a style={{ color: "var(--text-2)", textDecoration: "underline" }}>Privacidad</a>.
@@ -622,22 +758,39 @@ function TareasScreenV2({ onBack, notify }) {
     const title = draft.title.trim();
     if (!title) return;
     if (draft.id) {
-      setTasks(prev => prev.map(t => t.id === draft.id ? normalizeTask2({ ...t, ...draft, title, updated: Date.now() }) : t));
+      const next = normalizeTask2({ ...draft, title, updated: Date.now() });
+      setTasks(prev => prev.map(t => t.id === draft.id ? normalizeTask2({ ...t, ...next }) : t));
+      window.BackendAPI?.updateTask?.(draft.id, next);
     } else {
-      setTasks(prev => [normalizeTask2({ ...draft, id: `t${Date.now()}`, title, created: Date.now(), updated: Date.now() }), ...prev]);
+      const now = Date.now();
+      const next = normalizeTask2({ ...draft, id: `t${now}`, title, created: now, updated: now });
+      setTasks(prev => [next, ...prev]);
+      window.BackendAPI?.createTask?.(next);
     }
     setComposerOpen(false);
     notify?.(draft.id ? "Tarea actualizada" : "Tarea agregada", "success");
   };
 
-  const setTaskStatus = (id, status) =>
-    setTasks(prev => prev.map(t => t.id === id ? normalizeTask2({ ...t, status, updated: Date.now() }) : t));
+  const setTaskStatus = (id, status) => {
+    const current = tasks.find(t => t.id === id);
+    if (!current) return;
+    const next = normalizeTask2({ ...current, status, updated: Date.now() });
+    setTasks(prev => prev.map(t => t.id === id ? next : t));
+    window.BackendAPI?.updateTask?.(id, next);
+  };
 
-  const toggleTask = (id) =>
-    setTasks(prev => prev.map(t => t.id === id ? normalizeTask2({ ...t, status: t.status === "done" ? "todo" : "done", updated: Date.now() }) : t));
+  const toggleTask = (id) => {
+    const current = tasks.find(t => t.id === id);
+    if (!current) return;
+    const status = current.status === "done" ? "todo" : "done";
+    const next = normalizeTask2({ ...current, status, updated: Date.now() });
+    setTasks(prev => prev.map(t => t.id === id ? next : t));
+    window.BackendAPI?.updateTask?.(id, next);
+  };
 
   const deleteTask = (id) => {
     setTasks(prev => prev.filter(t => t.id !== id));
+    window.BackendAPI?.deleteTask?.(id);
     notify?.("Tarea eliminada", "info");
   };
 
@@ -731,6 +884,7 @@ function TareasScreenV2({ onBack, notify }) {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
+              aria-label="Filtro de estado"
               style={{ ...taskInputBase2, width: 128, padding: "8px 10px", borderRadius: 11, fontSize: 12.5 }}
             >
               <option value="open">Activas</option>
@@ -790,13 +944,13 @@ function TaskComposerV2({ draft, setDraft, onSubmit, onCancel }) {
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
         <label>
           <span className="eyebrow" style={{ display: "block", marginBottom: 6 }}>MATERIA</span>
-          <select value={draft.sid} onChange={(e) => setDraft(d => ({ ...d, sid: e.target.value }))} style={taskInputBase2}>
+          <select value={draft.sid} onChange={(e) => setDraft(d => ({ ...d, sid: e.target.value }))} aria-label="Materia" style={taskInputBase2}>
             {Object.keys(window.SUBJECTS).map(sid => <option key={sid} value={sid}>{window.subj(sid).short}</option>)}
           </select>
         </label>
         <label>
           <span className="eyebrow" style={{ display: "block", marginBottom: 6 }}>TIPO</span>
-          <select value={draft.type} onChange={(e) => setDraft(d => ({ ...d, type: e.target.value }))} style={taskInputBase2}>
+          <select value={draft.type} onChange={(e) => setDraft(d => ({ ...d, type: e.target.value }))} aria-label="Tipo de tarea" style={taskInputBase2}>
             {Object.keys(TASK2_TYPES).map(type => <option key={type} value={type}>{TASK2_TYPES[type].label}</option>)}
           </select>
         </label>
@@ -805,11 +959,11 @@ function TaskComposerV2({ draft, setDraft, onSubmit, onCancel }) {
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
         <label>
           <span className="eyebrow" style={{ display: "block", marginBottom: 6 }}>FECHA LÍMITE</span>
-          <input type="date" value={draft.dueDate || ""} onChange={(e) => setDraft(d => ({ ...d, dueDate: e.target.value }))} style={taskInputBase2} />
+          <input type="date" value={draft.dueDate || ""} onChange={(e) => setDraft(d => ({ ...d, dueDate: e.target.value }))} aria-label="Fecha limite" style={taskInputBase2} />
         </label>
         <label>
           <span className="eyebrow" style={{ display: "block", marginBottom: 6 }}>PRIORIDAD</span>
-          <select value={draft.priority} onChange={(e) => setDraft(d => ({ ...d, priority: e.target.value }))} style={taskInputBase2}>
+          <select value={draft.priority} onChange={(e) => setDraft(d => ({ ...d, priority: e.target.value }))} aria-label="Prioridad" style={taskInputBase2}>
             {TASK2_PRIORITIES.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
           </select>
         </label>
@@ -899,11 +1053,14 @@ function TaskRowV2({ t, onToggle, onStatus, onEdit, onDelete, divider }) {
       borderTop: divider ? ".5px solid var(--hairline)" : "none",
     }}>
       <button onClick={() => onToggle(t.id)} title="Marcar hecho" style={{
-        width: 22, height: 22, borderRadius: "50%",
+        width: 34, height: 34, borderRadius: "50%",
         border: t.done ? `1.8px solid ${s.color}` : "1.8px solid var(--mute)",
         background: t.done ? s.color : "transparent",
         display: "flex", alignItems: "center", justifyContent: "center",
-        flexShrink: 0, transition: "all .15s ease",
+        flexShrink: 0,
+        transitionProperty: "background-color, border-color, transform",
+        transitionDuration: "var(--motion-fast)",
+        transitionTimingFunction: "var(--ease-out-soft)",
       }}>
         {t.done && <Icon.check size={12} stroke={3} style={{ color: "#fff" }} />}
       </button>
@@ -941,6 +1098,7 @@ function TaskRowV2({ t, onToggle, onStatus, onEdit, onDelete, divider }) {
       <select
         value={t.status}
         onChange={(e) => onStatus(t.id, e.target.value)}
+        aria-label={`Estado de ${t.title}`}
         title="Cambiar estado"
         style={{ ...taskInputBase2, width: 92, padding: "7px 8px", borderRadius: 10, fontSize: 11.5, flexShrink: 0 }}
       >
