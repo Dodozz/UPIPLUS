@@ -112,6 +112,7 @@ function GradesScreen({ onBack, onOpenSubject, onOpenCalc, notify }) {
       else subj[evalId] = next;
       return { ...prev, [sid]: subj };
     });
+    window.BackendAPI?.updateGrade?.(sid, evalId, next);
     setEditing(null);
     notify?.("Guardado", "success");
   };
@@ -124,6 +125,7 @@ function GradesScreen({ onBack, onOpenSubject, onOpenCalc, notify }) {
       delete subj[evalId];
       return { ...prev, [sid]: subj };
     });
+    window.BackendAPI?.updateGrade?.(sid, evalId, null);
     notify?.("Reestablecido", "info");
   };
 
@@ -203,8 +205,8 @@ function GradesScreen({ onBack, onOpenSubject, onOpenCalc, notify }) {
             </p>
           </div>
         ) : (
-          <div style={{ margin: "0 18px", display: "flex", flexDirection: "column", gap: 10 }}>
-            {visibleSubjects.map(sid => {
+          <div className="motion-stagger" style={{ margin: "0 18px", display: "flex", flexDirection: "column", gap: 10 }}>
+            {visibleSubjects.map((sid, idx) => {
               const ss = window.subj(sid);
               const st = stats[sid];
               const isOpen = expanded === sid;
@@ -212,7 +214,7 @@ function GradesScreen({ onBack, onOpenSubject, onOpenCalc, notify }) {
               const color = grColorFor(grade);
 
               return (
-                <div key={sid} className="card" style={{ padding: 0, overflow: "hidden" }}>
+                <div key={sid} className="card" style={{ padding: 0, overflow: "hidden", "--i": idx }}>
                   <button
                     onClick={() => setExpanded(isOpen ? null : sid)}
                     style={{

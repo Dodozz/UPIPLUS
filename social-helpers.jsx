@@ -16,13 +16,18 @@ window.ChatStore = {
   },
   send(toId, text, extras = {}) {
     const msgs = window.ChatStore.read();
-    msgs.push({
+    const message = {
       id: `m${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       from: 0, to: toId, text, ts: Date.now(),
       reactions: {},
       ...extras,
-    });
+    };
+    msgs.push(message);
     window.ChatStore.write(msgs);
+    window.BackendAPI?.sendChatMessage?.(toId, {
+      text: message.text,
+      attachment: message.attachment || null,
+    });
     return msgs;
   },
   sendAttachment(toId, attachment) {
@@ -51,6 +56,7 @@ window.ChatStore = {
       }
     });
     if (changed) window.ChatStore.write(msgs);
+    if (changed) window.BackendAPI?.markChatRead?.(friendId);
     return changed;
   },
   toggleReaction(messageId, emoji) {
@@ -66,6 +72,7 @@ window.ChatStore = {
     if (current.length === 0) delete m.reactions[emoji];
     else m.reactions[emoji] = current;
     window.ChatStore.write(msgs);
+    window.BackendAPI?.updateChatMessage?.(messageId, { reactions: m.reactions });
     return m;
   },
 };
@@ -84,11 +91,13 @@ window.GroupStore = {
   create(name, sid, memberIds) {
     const groups = window.GroupStore.read();
     const s = window.subj(sid);
-    groups.push({
+    const group = {
       id: `g${Date.now()}`, name, sid, color: s.color,
       members: memberIds, leader: 0, created: Date.now()
-    });
+    };
+    groups.push(group);
     window.GroupStore.write(groups);
+    window.BackendAPI?.saveGroup?.(group);
     return groups;
   }
 };
@@ -220,6 +229,7 @@ window.FriendNotesStore = {
     data[friendId] = data[friendId] || {};
     data[friendId].note = note;
     window.FriendNotesStore._write(data);
+    window.BackendAPI?.saveFriendNote?.(friendId, data[friendId]);
   },
   getTags(friendId) {
     return (window.FriendNotesStore._read()[friendId] || {}).tags || [];
@@ -232,6 +242,7 @@ window.FriendNotesStore = {
     if (idx >= 0) data[friendId].tags.splice(idx, 1);
     else data[friendId].tags.push(tagId);
     window.FriendNotesStore._write(data);
+    window.BackendAPI?.saveFriendNote?.(friendId, data[friendId]);
     return data[friendId].tags;
   },
   hasFav(friendId) {
@@ -320,4 +331,3 @@ window.ActivityFeed = {
     return Object.values(byFriend).sort((a, b) => b.ts - a.ts).slice(0, 6);
   },
 };
-

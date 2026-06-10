@@ -4,7 +4,7 @@ const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
   "theme": "glacier",
   "display": "serif",
   "brand": "upiicsa+",
-  "loggedIn": true,
+  "loggedIn": false,
   "simDay": "Lun",
   "simHour": 12.5,
   "autoSync": true
@@ -27,6 +27,9 @@ const {
 const PROFILE_STORAGE_KEY = "horario_profile_v1";
 const SUBJECT_STATE_STORAGE_KEY = "horario_subject_state_v1";
 const ACCESSIBILITY_STORAGE_KEY = "horario_accessibility_v1";
+const LOCAL_OWNER_STORAGE_KEY = "upi_local_owner_email";
+const DEFAULT_STUDENT_PROFILE = { ...(window.STUDENT || {}) };
+const PROFILE_IDENTITY_KEYS = new Set(["name", "email", "handle", "initials", "avatarUrl"]);
 
 const ACCESSIBILITY_DEFAULTS = {
   largeText: false,
@@ -41,6 +44,72 @@ function readJSON(key, fallback) {
   } catch (err) {
     return fallback;
   }
+}
+
+function normalizeEmail(email) {
+  return String(email || "").trim().toLowerCase();
+}
+
+function initialsFromName(name = "") {
+  return String(name || "")
+    .trim()
+    .split(/\s+/)
+    .map(part => part[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase() || "U";
+}
+
+function handleFromEmail(email = "") {
+  const local = normalizeEmail(email)
+    .split("@")[0]
+    .replace(/[^a-z0-9._-]/g, "")
+    .slice(0, 24);
+  return local ? `@${local}` : "@upi";
+}
+
+function isDemoProfileIdentity(profile = {}) {
+  return (
+    profile.name === "Braulio Mendoza" ||
+    profile.handle === "@bramen" ||
+    normalizeEmail(profile.email) === "bmendoza@ipn.mx"
+  );
+}
+
+function stripProfileIdentity(profile = {}) {
+  const safe = {};
+  Object.entries(profile || {}).forEach(([key, value]) => {
+    if (!PROFILE_IDENTITY_KEYS.has(key)) safe[key] = value;
+  });
+  return safe;
+}
+
+function sanitizeStoredProfile(profile) {
+  if (!profile || typeof profile !== "object" || Array.isArray(profile)) return {};
+  return isDemoProfileIdentity(profile) ? stripProfileIdentity(profile) : profile;
+}
+
+function profileIdentityFromSession(session = {}, remoteProfile = {}) {
+  const user = session.user || {};
+  const email = normalizeEmail(user.email || session.email || remoteProfile.email);
+  const remoteEmail = normalizeEmail(remoteProfile.email);
+  const canKeepRemote = remoteEmail === email && !isDemoProfileIdentity(remoteProfile);
+  const fallbackName = email.split("@")[0] || "Usuario UPI+";
+  const name = canKeepRemote && remoteProfile.name
+    ? String(remoteProfile.name).trim()
+    : String(user.name || session.name || fallbackName).trim();
+  const handle = canKeepRemote && remoteProfile.handle
+    ? String(remoteProfile.handle).trim()
+    : handleFromEmail(email);
+
+  return {
+    name,
+    email,
+    handle,
+    initials: initialsFromName(name),
+    avatarUrl: user.avatarUrl || session.avatarUrl || remoteProfile.avatarUrl || "",
+  };
 }
 
 function Toast({ toast }) {
@@ -100,15 +169,16 @@ function QuickCreateSheet({ onClose, onNote, onTask, onShare, onCalc }) {
 // Keep layer identity stable across parent re-renders. Note editing updates
 // HorarioApp on each keystroke, so defining this inside HorarioApp remounts it
 // and replays the slide animation while the user types.
-function SlideLayer({ children, exit }) {
-  return <div className={exit ? "layer layer-exit" : "layer"}>{children}</div>;
+function SlideLayer({ children, exit, inactive }) {
+  const inertProps = inactive || exit ? { "aria-hidden": "true", inert: "" } : {};
+  return <div className={exit ? "layer layer-exit" : "layer"} {...inertProps}>{children}</div>;
 }
 
 function HorarioApp() {
   const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
   const [profile, setProfile] = React.useState(() => ({
-    ...window.STUDENT,
-    ...readJSON(PROFILE_STORAGE_KEY, {}),
+    ...DEFAULT_STUDENT_PROFILE,
+    ...sanitizeStoredProfile(readJSON(PROFILE_STORAGE_KEY, {})),
   }));
   const [subjectState, setSubjectState] = React.useState(() => {
     // Deep merge per subject so newer seed fields (e.g. evaluations[]) survive
@@ -151,10 +221,11 @@ function HorarioApp() {
 
   React.useEffect(() => {
     window.STUDENT = profile;
+    if (!t.loggedIn) return;
     try {
       localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
     } catch (err) {}
-  }, [profile]);
+  }, [profile, t.loggedIn]);
 
   React.useEffect(() => {
     window.SUBJECT_STATE = subjectState;
@@ -181,6 +252,7 @@ function HorarioApp() {
         ...patch,
       },
     }));
+    window.BackendAPI?.updateSubjectProgress?.(sid, patch);
   }, []);
 
   // Routing
@@ -242,12 +314,30 @@ function HorarioApp() {
   const createNote = (sid) => {
     const note = makeNote(sid || Object.keys(window.SUBJECTS)[0]);
     setNotes(ns => [note, ...ns]);
+    window.BackendAPI?.createNote?.(note);
     return note;
   };
   const updateNote = (id, patch) =>
-    setNotes(ns => ns.map(n => n.id === id ? { ...n, ...patch, updated: Date.now() } : n));
-  const deleteNote = (id) =>
+    setNotes(ns => ns.map(n => {
+      if (n.id !== id) return n;
+      const next = { ...n, ...patch, updated: Date.now() };
+      window.BackendAPI?.updateNote?.(id, next);
+      return next;
+    }));
+  const deleteNote = (id) => {
+    window.BackendAPI?.deleteNote?.(id);
     setNotes(ns => ns.filter(n => n.id !== id));
+  };
+
+  React.useEffect(() => {
+    if (!t.loggedIn) return;
+    window.BackendAPI?.updateSettings?.({
+      theme: t.theme,
+      display: t.display,
+      brand: t.brand,
+      accessibility,
+    });
+  }, [t.loggedIn, t.theme, t.display, t.brand, accessibility]);
 
   // Sim time controls — auto-sync to real clock when t.autoSync is on.
   React.useEffect(() => {
@@ -291,8 +381,61 @@ function HorarioApp() {
     if (target === "logout")        setLogoutOpen(true);
   };
 
+  const handleLoginSuccess = React.useCallback(async (session) => {
+    let remote = null;
+    if (session?.backend && window.BackendAPI?.bootstrap) {
+      try {
+        remote = await window.BackendAPI.bootstrap();
+      } catch (err) {
+        console.warn("Backend bootstrap fallback:", err.message);
+      }
+    }
+
+    const sessionIdentity = profileIdentityFromSession(session, remote?.profile || {});
+    if (remote?.profile) {
+      setProfile(prev => ({ ...prev, ...remote.profile, ...sessionIdentity }));
+    } else if (session?.email || session?.user) {
+      setProfile(prev => ({ ...prev, ...sessionIdentity }));
+    }
+    if (session?.backend && sessionIdentity.email) {
+      window.BackendAPI?.updateProfile?.(sessionIdentity);
+    }
+
+    if (remote?.subjectState) {
+      setSubjectState(prev => {
+        const merged = { ...prev };
+        Object.keys(remote.subjectState).forEach(sid => {
+          merged[sid] = { ...(prev[sid] || {}), ...(remote.subjectState[sid] || {}) };
+        });
+        return merged;
+      });
+    }
+
+    if (remote?.settings?.accessibility) {
+      setAccessibility(prev => ({ ...prev, ...remote.settings.accessibility }));
+    }
+
+    if (remote?.settings) {
+      const tweakPatch = {};
+      ["theme", "display", "brand"].forEach(key => {
+        if (remote.settings[key] !== undefined) tweakPatch[key] = remote.settings[key];
+      });
+      if (Object.keys(tweakPatch).length) setTweak(tweakPatch);
+    }
+
+    if (Array.isArray(remote?.notes)) setNotes(remote.notes);
+
+    setTweak("loggedIn", true);
+    notify(session?.provider === "google" ? "Sesion con Google iniciada" : "Sesion iniciada", "success");
+  }, [notify, setTweak]);
+
   const doLogout = () => {
     setLogoutOpen(false);
+    window.BackendAPI?.logout?.();
+    try {
+      localStorage.removeItem(PROFILE_STORAGE_KEY);
+    } catch (err) {}
+    setProfile({ ...DEFAULT_STUDENT_PROFILE });
     setTweak("loggedIn", false);
     notify("Sesión cerrada", "info");
   };
@@ -302,6 +445,8 @@ function HorarioApp() {
       [
         PROFILE_STORAGE_KEY, SUBJECT_STATE_STORAGE_KEY, ACCESSIBILITY_STORAGE_KEY,
         "horario_notes_v1", "horario_tasks_v2", "horario_connections_v1", "horario_notif_dismiss_v1",
+        "horario_attendance_v1", "horario_grades_v1", "horario_friend_notes_v1", "horario_chat_v1",
+        "horario_groups_v1", "horario_notif_prefs_v1", LOCAL_OWNER_STORAGE_KEY,
       ].forEach(k => localStorage.removeItem(k));
     } catch (err) {}
     setResetOpen(false);
@@ -358,6 +503,7 @@ function HorarioApp() {
       profile={profile}
       onSaveProfile={(next) => {
         setProfile(next);
+        window.BackendAPI?.updateProfile?.(next);
         notify("Perfil actualizado", "success");
       }}
       onOpenSettings={() => push("themes")}
@@ -397,10 +543,7 @@ function HorarioApp() {
           <Screens.Login
             brand={t.brand}
             notify={notify}
-            onSuccess={() => {
-              setTweak("loggedIn", true);
-              notify("Sesión iniciada", "success");
-            }}
+            onSuccess={handleLoginSuccess}
           />
         </div>
         <Toast toast={toast} />
@@ -513,11 +656,13 @@ function HorarioApp() {
       <div className="canvas">
 
         {/* Root tab body */}
-        {rootBody}
+        <div className="root-layer" {...(top || exiting ? { "aria-hidden": "true", inert: "" } : {})}>
+          {rootBody}
+        </div>
 
         {/* Stacked screens — each one is a slide-in layer */}
         {stack.map((entry, idx) => (
-          <SlideLayer key={entry.key}>
+          <SlideLayer key={entry.key} inactive={idx !== stack.length - 1 || !!exiting}>
             {renderEntry(entry)}
           </SlideLayer>
         ))}
@@ -567,7 +712,7 @@ function HorarioApp() {
         <Sheet open={logoutOpen} onClose={() => setLogoutOpen(false)} title="¿Cerrar sesión?">
           <div style={{ padding: "0 22px 22px" }}>
             <p style={{ fontSize: 13.5, color: "var(--text-2)", lineHeight: 1.5, marginBottom: 16 }}>
-              Tu progreso (calificaciones, asistencia, tareas y notas) se queda guardado en este dispositivo. Vuelve a entrar con tu correo @ipn.mx cuando quieras.
+              Tu progreso (calificaciones, asistencia, tareas y notas) se queda guardado en este dispositivo. Vuelve a entrar con tu correo cuando quieras.
             </p>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1.5fr", gap: 10 }}>
               <button className="btn" onClick={() => setLogoutOpen(false)} style={{ height: 46 }}>Cancelar</button>

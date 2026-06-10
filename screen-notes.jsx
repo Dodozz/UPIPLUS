@@ -2,16 +2,45 @@
 
 const { Icon, TopBar, Sheet } = window;
 
+function escapeHtml(value = "") {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function normalizeHttpUrl(value = "") {
+  const raw = String(value).trim().replace(/&amp;/g, "&");
+  if (!raw) return "";
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : "";
+  } catch (err) {
+    return "";
+  }
+}
+
+function renderSafeLink(label, href, extraStyle = "") {
+  const safeHref = normalizeHttpUrl(href);
+  if (!safeHref) return label;
+  const style = extraStyle ? ` style="${extraStyle}"` : "";
+  return `<a href="${escapeHtml(safeHref)}" target="_blank" rel="noopener noreferrer"${style}>${label}</a>`;
+}
+
 // Simple markdown renderer (subset) — used by notes list preview cards
 function renderMD(src) {
   if (!src) return "";
-  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const esc = escapeHtml;
   const inline = (s) => {
     s = esc(s);
     s = s.replace(/`([^`]+)`/g, '<code style="background:var(--surface-2);padding:1px 6px;border-radius:5px;font-family:Geist Mono,monospace;font-size:.9em">$1</code>');
     s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     s = s.replace(/(^|\s)\*([^*\s][^*]*[^*\s]|[^*\s])\*/g, '$1<em>$2</em>');
-    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" style="color:var(--accent);text-decoration:underline">$1</a>');
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, (_m, label, href) =>
+      renderSafeLink(label, href, "color:var(--accent);text-decoration:underline")
+    );
     return s;
   };
   const lines = src.split("\n");
@@ -203,13 +232,15 @@ function NoteRow({ note, onClick }) {
 // ──────────────────────────────────────────────────────────────
 function mdToHtml(src) {
   if (!src) return "<div><br></div>";
-  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const esc = escapeHtml;
   const inl = (s) => {
     s = esc(s);
     s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
     s = s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
     s = s.replace(/(^|\s)\*([^*\s][^*]*[^*\s]|[^*\s])\*/g, '$1<i>$2</i>');
-    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2">$1</a>');
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, (_m, label, href) =>
+      renderSafeLink(label, href)
+    );
     return s;
   };
   const lines = src.split("\n");
@@ -400,7 +431,8 @@ function NoteEditorApple({ id, notes = [], updateNote, deleteNote, onBack }) {
     setLinkSheet(true);
   };
   const applyLink = () => {
-    if (!linkUrl.trim() || linkUrl.trim() === "https://") return;
+    const href = normalizeHttpUrl(linkUrl);
+    if (!href) return;
     editorRef.current?.focus();
     if (savedSelectionRef.current) {
       const sel = window.getSelection();
@@ -408,10 +440,17 @@ function NoteEditorApple({ id, notes = [], updateNote, deleteNote, onBack }) {
       sel.addRange(savedSelectionRef.current);
     }
     const label = (linkText || linkUrl).trim();
-    const href = linkUrl.trim();
-    const html = `<a href="${href}">${label.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</a>&nbsp;`;
+    const html = `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>&nbsp;`;
     document.execCommand("insertHTML", false, html);
     setLinkSheet(false);
+    scheduleSave();
+  };
+
+  const handlePaste = (e) => {
+    const text = e.clipboardData?.getData("text/plain");
+    if (text == null) return;
+    e.preventDefault();
+    document.execCommand("insertText", false, text);
     scheduleSave();
   };
 
@@ -508,6 +547,7 @@ function NoteEditorApple({ id, notes = [], updateNote, deleteNote, onBack }) {
           contentEditable
           suppressContentEditableWarning
           onInput={scheduleSave}
+          onPaste={handlePaste}
           onBlur={saveNow}
           style={{
             minHeight: 380,
